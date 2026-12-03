@@ -1,0 +1,2134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis Finanzas</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00838f">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 0 0 80px; background: #f4f4f4; color: #222; }
+  header { background: #00838f; color: #fff; padding: 8px 8px 8px 16px; font-size: 18px; font-weight: bold;
+           display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 5; }
+  #btnMenu { width: auto; background: none; color: #fff; font-size: 26px; padding: 2px 12px; margin: 0; }
+  /* Menú lateral derecho */
+  html, body { overflow-x: hidden; }
+  #menu { position: fixed; top: 0; right: 0; height: 100%; width: 250px; background: #fff; box-shadow: -2px 0 10px #0003;
+          transform: translateX(105%); transition: transform .2s, visibility .2s; z-index: 20; visibility: hidden; }
+  #menu.open { transform: none; visibility: visible; }
+  #menu .mhead { background: #00838f; color: #fff; padding: 16px 20px; font-weight: bold; }
+  #menu button { display: block; background: none; color: #333; text-align: left; border-radius: 0; margin: 0;
+                 padding: 16px 20px; border-bottom: 1px solid #eee; }
+  #menu button.on { color: #00838f; font-weight: bold; border-left: 5px solid #00838f; background: #e0f7fa; }
+  #overlay { display: none; position: fixed; inset: 0; background: #0005; z-index: 15; }
+  #overlay.open { display: block; }
+  .fab { position: fixed; right: 16px; bottom: 16px; width: 58px; height: 58px; border-radius: 50%; font-size: 30px;
+         padding: 0; box-shadow: 0 2px 8px #0005; z-index: 10; }
+  /* Inicio */
+  .big { font-size: 32px; font-weight: bold; }
+  .bar { background: #eee; border-radius: 4px; height: 9px; margin-top: 3px; }
+  .bar > div { height: 100%; border-radius: 4px; }
+  .cols { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin-top: 8px; }
+  .cols > div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 11px; color: #555; }
+  .cols .col { width: 100%; background: #00838f; border-radius: 4px 4px 0 0; }
+  section { display: none; padding: 10px; }
+  section.on { display: block; }
+  .card { background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 2px #0002; }
+  .pos { color: #2e9d5b; } .neg { color: #d64541; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #eee; gap: 8px; }
+  .muted { color: #777; font-size: 13px; }
+  label { display: block; color: #555; font-size: 13px; margin-top: 6px; }
+  input, select, button { font-size: 16px; padding: 10px; width: 100%; margin: 3px 0; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
+  button { background: #00838f; color: #fff; border: none; }
+  button.sec { background: #888; }
+  button.del { background: #d64541; }
+  button.mini { width: auto; padding: 5px 10px; font-size: 14px; margin: 2px; }
+  .two { display: flex; gap: 8px; } .two > * { flex: 1; }
+  h3 { margin: 0 0 8px; }
+  /* Calendario */
+  .calhead { display: flex; align-items: center; gap: 8px; }
+  .calhead b { flex: 1; text-align: center; font-size: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 8px; }
+  .hd { text-align: center; font-size: 12px; color: #777; font-weight: bold; }
+  .dia { min-height: 50px; background: #f7f7f7; border-radius: 5px; padding: 3px; font-size: 13px; border: 2px solid transparent; }
+  .dia.hoy { background: #e0f7fa; }
+  .dia.sel { border-color: #00838f; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 1px; }
+  .dot.sq { border-radius: 1px; }
+  .chip { display: inline-block; padding: 5px 10px; border-radius: 14px; margin: 3px 2px; font-size: 13px; color: #fff; cursor: pointer; user-select: none; }
+  .chip.off { background: #ccc !important; color: #666; text-decoration: line-through; }
+  .ev { border-left: 6px solid; background: #fafafa; padding: 6px 8px; margin: 5px 0; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .fechaHd { font-weight: bold; margin-top: 10px; color: #444; }
+  /* Tarjetas visuales */
+  .wallet { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .tarjeta, .billete, .addcard { position: relative; color: #fff; border-radius: 14px; padding: 16px; aspect-ratio: 1.586;
+    box-shadow: 0 3px 8px #0004; cursor: pointer; overflow: hidden; text-shadow: 0 1px 3px #0008;
+    display: flex; flex-direction: column; justify-content: space-between; }
+  .ttop { display: flex; justify-content: space-between; align-items: flex-start; font-size: 17px; gap: 8px; }
+  .ttop span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: .9; margin-top: 2px; }
+  .ttop .tval { font-size: 17px; white-space: nowrap; }
+  .chipt { width: 44px; height: 33px; border-radius: 6px; background: linear-gradient(135deg, #f7dd85, #c9a43e);
+    box-shadow: inset 0 0 0 1px #0003; }
+  .tbottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+  .tbottom span, .bvalor span { display: block; font-size: 12px; opacity: .92; }
+  .tbottom b, .bvalor b { display: block; font-size: 23px; }
+  .digitos { font-size: 15px !important; letter-spacing: 2px; opacity: 1 !important; }
+  .billete { aspect-ratio: 2.3; border-radius: 6px; padding: 16px 20px; }
+  .bmarco { position: absolute; inset: 7px; border: 2px solid #fff9; border-radius: 4px; pointer-events: none; }
+  .bsello { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 66px; height: 66px;
+    border-radius: 50%; border: 3px solid #fffa; display: flex; align-items: center; justify-content: center;
+    font-size: 38px; font-weight: bold; }
+  .bnombre { font-weight: bold; font-size: 16px; letter-spacing: 2px; text-transform: uppercase; }
+  .addcard { background: #fff; color: #00838f; border: 3px dashed #00838f; text-shadow: none; font-weight: bold; }
+  .addcard .mas { font-size: 70px; line-height: 1; font-weight: normal; text-align: center; }
+  /* Cartera apilada */
+  .stack { position: relative; max-width: 460px; margin: 0 auto; overflow: hidden;
+    transition: height .55s cubic-bezier(.2, .8, .2, 1); }
+  .slot { position: absolute; left: 6px; right: 6px; top: 0; transform-origin: top center; cursor: pointer;
+    transition: transform .55s cubic-bezier(.2, .8, .2, 1), opacity .4s; will-change: transform; }
+  .slot > div { transition: transform .15s; box-shadow: 0 -2px 10px #0003, 0 3px 8px #0003; }
+  .slot:active > div { transform: scale(.98); }
+  .anim { animation: aparecer .45s .2s both; }
+  /* Personas */
+  .avatar { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; color: #fff; display: flex; align-items: center;
+    justify-content: center; font-weight: bold; font-size: 20px; }
+  .pcard { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+  .modal { display: none; position: fixed; inset: 0; background: #0006; z-index: 30; align-items: center; justify-content: center; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal .card { width: 100%; max-width: 420px; animation: aparecer .25s both; }
+  .voucher { background: #fffef6; border: 2px dashed #999; border-radius: 6px; padding: 18px; position: relative;
+    font-family: ui-monospace, Consolas, monospace; font-size: 14px; max-width: 420px; margin: 0 auto; }
+  .voucher hr { border: none; border-top: 1px dashed #aaa; }
+  .voucher .sello { position: absolute; right: 14px; top: 58px; transform: rotate(-14deg); border: 3px solid #2e9d5b;
+    color: #2e9d5b; padding: 3px 10px; font-size: 22px; font-weight: bold; border-radius: 6px; opacity: .85; }
+  /* Ventas 3D */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .stat { background: #f7f7f7; border-radius: 8px; padding: 8px 10px; }
+  .stat span { display: block; font-size: 12px; color: #777; }
+  .stat b { font-size: 19px; }
+  .seg { display: flex; margin-bottom: 10px; }
+  .seg button { flex: 1; background: #fff; color: #00838f; border: 2px solid #00838f; border-radius: 0; margin: 0; }
+  .seg button:first-child { border-radius: 8px 0 0 8px; }
+  .seg button:last-child { border-radius: 0 8px 8px 0; }
+  .seg button.on { background: #00838f; color: #fff; }
+  .pedido { display: flex; gap: 10px; align-items: flex-start; }
+  .thumb { width: 66px; height: 66px; flex: 0 0 66px; object-fit: cover; border-radius: 8px; background: #eee;
+    display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; color: #fff; vertical-align: middle; }
+  .fotobox { height: 190px; border: 2px dashed #bbb; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    background: #fafafa center / cover no-repeat; color: #777; cursor: pointer; margin-bottom: 6px; }
+  .chk { display: flex !important; align-items: center; gap: 8px; color: #222 !important; font-size: 15px !important; margin-top: 10px !important; }
+  .chk input { width: auto; }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(24px); } }
+  .sw { display: inline-block; width: 34px; height: 34px; border-radius: 50%; margin: 4px; cursor: pointer;
+    box-shadow: 0 0 0 1px #bbb; border: 2px solid #fff; }
+</style>
+</head>
+<body>
+<header><span id="titulo">Inicio</span><button id="btnMenu" onclick="toggleMenu()">☰</button></header>
+<div id="overlay" onclick="toggleMenu(false)"></div>
+<aside id="menu">
+  <div class="mhead">Mis Finanzas</div>
+  <button class="on" data-s="home">🏠 Inicio</button>
+  <button data-s="cal">📅 Calendario</button>
+  <button data-s="nuevo">➕ Nuevo movimiento</button>
+  <button data-s="cuentas">💳 Cuentas</button>
+  <button data-s="personas">👥 Personas</button>
+  <button data-s="ventas">🖨️ Ventas 3D</button>
+  <button data-s="ajustes">⚙️ Ajustes</button>
+</aside>
+<button class="fab" id="fab" onclick="limpiarForm(); irA('nuevo')">+</button>
+
+<!-- ============ INICIO ============ -->
+<section id="home" class="on">
+  <div class="card">
+    <div class="muted">Gastado en <span id="hMes"></span></div>
+    <div class="big neg" id="hGasto"></div>
+    <div class="muted" id="hComp"></div>
+    <div id="hPorCuenta"></div>
+  </div>
+  <div class="card"><h3>Próximos pagos de tarjetas</h3><div id="hPagos"></div></div>
+  <div class="card" id="hPersonasCard"><h3>👥 Personas</h3><div id="hPersonas"></div></div>
+  <div class="card"><h3>Saldos</h3><div id="hSaldos"></div></div>
+  <div class="card"><h3>Dónde gastas más este mes</h3><div id="hLocales"></div></div>
+  <div class="card"><h3>Gasto de los últimos 6 meses</h3><div class="cols" id="hMeses"></div></div>
+</section>
+
+<!-- ============ CALENDARIO ============ -->
+<section id="cal">
+  <div class="card">
+    <div class="calhead">
+      <button class="mini" onclick="moverMes(-1)">◀</button>
+      <b id="calTit"></b>
+      <button class="mini" onclick="moverMes(1)">▶</button>
+    </div>
+    <select id="fCuenta" onchange="renderCal()"></select>
+    <div id="chips"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="card">
+    <div class="row" style="border:none"><b id="listaTit"></b><button class="mini sec" id="btnMes" onclick="selDia(null)">Ver todo el mes</button></div>
+    <div id="totales" class="muted"></div>
+    <div id="lista"></div>
+  </div>
+</section>
+
+<!-- ============ NUEVO MOVIMIENTO ============ -->
+<section id="nuevo">
+  <div class="card">
+    <h3 id="formTit">Nuevo movimiento</h3>
+    <label>Cuenta / tarjeta</label>
+    <select id="mCuenta" onchange="actualizarForm()"></select>
+    <label>Tipo</label>
+    <select id="mTipo" onchange="actualizarForm()"></select>
+    <div id="bloqueDestino">
+      <label>Tarjeta de crédito a pagar</label>
+      <select id="mDestino" onchange="actualizarForm()"></select>
+      <div id="infoDestino" class="muted"></div>
+    </div>
+    <div id="bloqueOrigen">
+      <label>¿De dónde sale el dinero?</label>
+      <select id="mOrigen"></select>
+    </div>
+    <div class="two">
+      <div><label>Fecha</label><input id="mFecha" type="date" onchange="actualizarForm()"></div>
+      <div><label>Cantidad</label><input id="mMonto" type="number" inputmode="decimal" step="0.01" oninput="actualizarForm()"></div>
+    </div>
+    <div id="bloqueMeses">
+      <label>Dividir en meses</label>
+      <select id="mMeses" onchange="actualizarForm()">
+        <option value="1">Una sola exhibición</option>
+        <option value="3">3 meses</option><option value="6">6 meses</option>
+        <option value="9">9 meses</option><option value="12">12 meses</option>
+        <option value="18">18 meses</option><option value="24">24 meses</option>
+      </select>
+      <div id="preview" class="muted"></div>
+    </div>
+    <div id="bloqueDetalle">
+      <div id="bloqueQuien">
+        <label>¿De quién es este gasto?</label>
+        <select id="mQuien" onchange="actualizarForm()"></select>
+        <input id="mPersona" list="lPersonas" placeholder="Nombre">
+        <datalist id="lPersonas"></datalist>
+        <div id="bloqueParte">
+          <label style="display:flex;align-items:center;gap:8px;color:#222;font-size:15px;margin-top:8px">
+            <input type="checkbox" id="mCargar" style="width:auto" onchange="actualizarForm()"> Cargarlo a su cuenta (me lo debe)
+          </label>
+          <div id="mCargarTip" class="muted"></div>
+          <div id="bloqueParteMonto">
+          <label>¿Cuánto le toca?</label>
+          <div class="two">
+            <input id="mParte" type="number" inputmode="decimal" step="0.01">
+            <button class="mini sec" style="flex:0 0 auto" onclick="$('mParte').value=((parseFloat($('mMonto').value)||0)/2).toFixed(2)">Mitad</button>
+            <button class="mini sec" style="flex:0 0 auto" onclick="$('mParte').value=$('mMonto').value">Todo</button>
+          </div>
+          </div>
+        </div>
+      </div>
+      <label>Local (restaurante, tienda...)</label>
+      <input id="mLocal" list="lLocales">
+      <datalist id="lLocales"></datalist>
+    </div>
+    <label>Nota (opcional)</label>
+    <input id="mNota">
+    <button onclick="guardarMov()">Guardar</button>
+    <button class="sec" id="btnCancelar" onclick="limpiarForm()" style="display:none">Cancelar edición</button>
+  </div>
+</section>
+
+<!-- ============ CUENTAS ============ -->
+<section id="cuentas">
+  <div id="stack" class="stack"></div>
+  <div id="cvDetalle" style="display:none">
+    <div id="detalleCuenta"></div>
+  </div>
+  <div id="cvForm" style="display:none">
+  <button class="mini sec" onclick="cuentasVista(editCuentaId ? 'detalle' : 'lista', editCuentaId)">← Volver</button>
+  <div class="card" style="margin-top:8px">
+    <h3 id="cuentaTit">Agregar cuenta</h3>
+    <label>Nombre</label>
+    <input id="cNombre" placeholder="Ej. BBVA Azul, Nu, Santander débito" oninput="previewCuenta()">
+    <label>Tipo de cuenta</label>
+    <select id="cTipo" onchange="actualizarFormCuenta()">
+      <option value="credito">Tarjeta de crédito</option>
+      <option value="debito">Tarjeta de débito</option>
+      <option value="efectivo">Efectivo</option>
+    </select>
+    <div id="bloqueCredito">
+      <div class="two">
+        <div><label>Día de corte</label><input id="cCorte" type="number" min="1" max="31"></div>
+        <div><label>Día límite de pago</label><input id="cLimite" type="number" min="1" max="31"></div>
+      </div>
+      <label>Línea de crédito (opcional)</label>
+      <input id="cCredito" type="number" inputmode="decimal">
+    </div>
+    <div id="bloqueDebito">
+      <label>Saldo inicial</label>
+      <input id="cSaldo" type="number" inputmode="decimal">
+    </div>
+    <div id="bloqueDigitos">
+      <label>Últimos 4 dígitos (opcional)</label>
+      <input id="cDigitos" maxlength="4" inputmode="numeric" oninput="previewCuenta()">
+    </div>
+    <h3 style="margin-top:16px">Diseño</h3>
+    <label>Color</label>
+    <div id="paleta"></div>
+    <input id="cColor" type="color" oninput="previewCuenta()" style="height:46px;padding:3px">
+    <label>Imagen de fondo (opcional, reemplaza el color)</label>
+    <input id="cImagen" type="file" accept="image/*" onchange="cargarImagen(this)">
+    <div class="muted" id="cImgTip"></div>
+    <button class="mini sec" id="btnQuitarImg" onclick="tempImg = null; previewCuenta()">Quitar imagen</button>
+    <button onclick="guardarCuenta()" style="margin-top:12px">Guardar cuenta</button>
+    <button class="del" id="btnBorrarCuenta" onclick="borrarCuenta(editCuentaId)">Eliminar cuenta</button>
+  </div>
+  </div>
+</section>
+
+<!-- ============ PERSONAS ============ -->
+<section id="personas">
+  <div id="pvLista">
+    <div id="listaPersonas"></div>
+    <div class="card">
+      <h3>Nuevo perfil</h3>
+      <div class="two"><input id="pNombre" placeholder="Nombre (ej. Sebastián)"><button style="flex:0 0 100px" onclick="crearPersona()">Crear</button></div>
+    </div>
+    <div class="card">
+      <div class="row" style="border:none"><h3 style="margin:0">🔁 Suscripciones</h3><button class="mini" onclick="abrirSus()">+ Nueva</button></div>
+      <div id="listaSubs"></div>
+    </div>
+  </div>
+
+  <div id="pvDetalle" style="display:none">
+    <div id="pdTop"></div>
+    <div class="card">
+      <h3>Registrar</h3>
+      <select id="paTipo" onchange="actualizarPA()"></select>
+      <div id="paDirB"><label>¿Quién vendió?</label><select id="paDir"></select></div>
+      <div class="two">
+        <div><label>Fecha</label><input id="paFecha" type="date"></div>
+        <div><label id="paMontoLbl">Cantidad</label><input id="paMonto" type="number" inputmode="decimal" step="0.01"></div>
+      </div>
+      <div id="paParteB">
+        <label>¿Cuánto era tu parte?</label>
+        <div class="two"><input id="paParte" type="number" inputmode="decimal" step="0.01">
+          <button class="mini sec" style="flex:0 0 auto" onclick="$('paParte').value=((parseFloat($('paMonto').value)||0)/2).toFixed(2)">Mitad</button></div>
+      </div>
+      <div id="paCuentaB"><label id="paCuentaLbl"></label><select id="paCuenta"></select></div>
+      <label id="paNotaLbl">Nota</label><input id="paNota">
+      <div id="paHint" class="muted" style="margin-top:4px"></div>
+      <button id="paBtn" onclick="guardarPA()">Guardar</button>
+    </div>
+    <div id="pdListas"></div>
+  </div>
+
+  <div id="pvSus" style="display:none">
+    <button class="mini sec" onclick="personasVista('lista')">← Volver</button>
+    <div class="card" style="margin-top:8px">
+      <h3 id="susTit">Nueva suscripción</h3>
+      <label>Nombre</label><input id="sNombre" placeholder="Netflix, Spotify, Disney+...">
+      <div class="two">
+        <div><label>Costo mensual total</label><input id="sMonto" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label>Día de cobro</label><input id="sDia" type="number" min="1" max="31"></div>
+      </div>
+      <label>Desde (mes)</label><input id="sInicio" type="month">
+      <label>¿Con qué tarjeta o cuenta se paga?</label><select id="sCuenta"></select>
+      <label style="display:flex;align-items:center;gap:8px;color:#222;font-size:15px;margin-top:8px">
+        <input type="checkbox" id="sAuto" style="width:auto"> Registrar el cargo automáticamente cada mes en esa tarjeta/cuenta
+      </label>
+      <div class="muted">En modo turnos solo se carga en los meses que te toca pagar a ti.</div>
+      <label>¿Cómo se pagan?</label>
+      <select id="sModo" onchange="actualizarSus()">
+        <option value="cuota">Yo pago y cada quien me da su parte cada mes</option>
+        <option value="turnos">Nos turnamos el pago completo (ej. 3 meses cada quien)</option>
+      </select>
+      <div class="muted" id="sModoTip" style="margin-top:6px"></div>
+      <label>¿Quiénes participan?</label>
+      <div id="sPart"></div>
+      <div id="sCuotaB"><button class="mini sec" onclick="dividirSus()">Dividir en partes iguales (contándote)</button></div>
+      <div id="sTurnoB">
+        <div class="two">
+          <div><label>Meses por turno</label><input id="sMesesTurno" type="number" min="1"></div>
+          <div><label>¿Quién empieza?</label><select id="sEmpieza"></select></div>
+        </div>
+      </div>
+      <button onclick="guardarSus()" style="margin-top:12px">Guardar suscripción</button>
+      <button class="del" id="btnBorrarSus" onclick="borrarSus()">Eliminar suscripción</button>
+    </div>
+  </div>
+
+  <div id="pvVoucher" style="display:none"><div id="voucherBox"></div></div>
+</section>
+
+<!-- Ventana para registrar un pago -->
+<div id="modal" class="modal"><div class="card">
+  <h3 id="mdTit"></h3>
+  <div id="mdInfo" class="muted"></div>
+  <label>Cantidad</label><input id="mdMonto" type="number" inputmode="decimal" step="0.01">
+  <label>Fecha</label><input id="mdFecha" type="date">
+  <label id="mdCuentaLbl"></label><select id="mdCuenta"></select>
+  <div class="two" style="margin-top:10px"><button class="sec" onclick="cerrarModal()">Cancelar</button><button onclick="okModal()">Confirmar</button></div>
+</div></div>
+
+<!-- ============ VENTAS 3D ============ -->
+<section id="ventas">
+  <div id="vvLista">
+    <div class="card">
+      <div class="row" style="border:none;padding-top:0">
+        <h3 style="margin:0">Resumen</h3>
+        <select id="vPeriodo" onchange="renderVentas()" style="width:auto;margin:0">
+          <option value="mes">Este mes</option><option value="todo">Todo</option>
+        </select>
+      </div>
+      <div id="vResumen"></div>
+    </div>
+    <div class="seg">
+      <button id="vTabPedidos" class="on" onclick="ventasTab('pedidos')">🧩 Pedidos</button>
+      <button id="vTabInversiones" onclick="ventasTab('inversiones')">🛠️ Inversiones</button>
+    </div>
+    <div id="vPedidos">
+      <div class="two" style="margin-bottom:6px">
+        <select id="vFiltro" onchange="renderVentas()">
+          <option value="">Todos</option><option value="pend">Por cobrar</option><option value="pag">Pagados</option>
+        </select>
+        <button onclick="abrirPedido()">+ Nuevo pedido</button>
+      </div>
+      <div id="listaPedidos"></div>
+    </div>
+    <div id="vInversiones" style="display:none">
+      <button onclick="abrirInversion()" style="margin-bottom:8px">+ Nueva inversión</button>
+      <div id="listaInversiones"></div>
+    </div>
+  </div>
+
+  <div id="vvPedido" style="display:none">
+    <button class="mini sec" onclick="ventasVista('lista')">← Volver</button>
+    <div class="card" style="margin-top:8px">
+      <h3 id="pedTit">Nuevo pedido</h3>
+      <div id="pedFotoBox" class="fotobox" onclick="$('pedFotoIn').click()"><span>📷 Agregar foto</span></div>
+      <input id="pedFotoIn" type="file" accept="image/*" style="display:none" onchange="elegirFoto(this, 'ped')">
+      <button class="mini sec" id="pedQuitarFoto" onclick="quitarFoto('ped')">Quitar foto</button>
+      <label>¿Qué pieza es?</label><input id="pedDesc" placeholder="Ej. Llavero personalizado, figura, maceta...">
+      <div class="two">
+        <div><label>Cliente</label><input id="pedCliente" list="lClientes"></div>
+        <div><label>Fecha</label><input id="pedFecha" type="date"></div>
+      </div>
+      <datalist id="lClientes"></datalist>
+      <div class="two">
+        <div><label>Costo de la pieza</label><input id="pedCosto" type="number" inputmode="decimal" step="0.01" oninput="calcPedido('costo')"></div>
+        <div><label>Filamento</label><input id="pedFil" type="number" inputmode="decimal" step="0.01" oninput="calcPedido('costo')"></div>
+      </div>
+      <div class="two">
+        <div><label>Ganancia</label><input id="pedGan" type="number" inputmode="decimal" step="0.01" oninput="calcPedido('gan')"></div>
+        <div><label>Total (precio de venta)</label><input id="pedTotal" type="number" inputmode="decimal" step="0.01" oninput="calcPedido('total')"></div>
+      </div>
+      <div id="pedCalc" class="muted"></div>
+      <label class="chk"><input type="checkbox" id="pedPagado" onchange="actualizarPedidoPago()"> Ya está pagado</label>
+      <div id="pedCuentaB"><label>¿A qué cuenta entró el dinero?</label><select id="pedCuenta"></select></div>
+      <label>Nota (opcional)</label><input id="pedNota">
+      <button onclick="guardarPedido()" style="margin-top:10px">Guardar pedido</button>
+      <button class="del" id="btnBorrarPed" onclick="borrarPedido()">Eliminar pedido</button>
+    </div>
+  </div>
+
+  <div id="vvInversion" style="display:none">
+    <button class="mini sec" onclick="ventasVista('lista')">← Volver</button>
+    <div class="card" style="margin-top:8px">
+      <h3 id="invTit">Nueva inversión</h3>
+      <div id="invFotoBox" class="fotobox" onclick="$('invFotoIn').click()"><span>📷 Agregar foto (opcional)</span></div>
+      <input id="invFotoIn" type="file" accept="image/*" style="display:none" onchange="elegirFoto(this, 'inv')">
+      <button class="mini sec" id="invQuitarFoto" onclick="quitarFoto('inv')">Quitar foto</button>
+      <label>¿Qué compraste?</label><input id="invConcepto" placeholder="Ej. Impresora, rollo PLA, boquillas...">
+      <label>Tipo</label>
+      <select id="invCat">
+        <option>Impresora / equipo</option><option>Filamento / material</option><option>Refacciones</option>
+        <option>Herramientas</option><option>Otro</option>
+      </select>
+      <div class="two">
+        <div><label>Cantidad</label><input id="invMonto" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label>Fecha</label><input id="invFecha" type="date"></div>
+      </div>
+      <label>¿Con qué se pagó?</label><select id="invCuenta"></select>
+      <div class="muted">Si eliges una cuenta o tarjeta, se registra el gasto ahí.</div>
+      <label>Nota (opcional)</label><input id="invNota">
+      <button onclick="guardarInversion()" style="margin-top:10px">Guardar inversión</button>
+      <button class="del" id="btnBorrarInv" onclick="borrarInversion()">Eliminar inversión</button>
+    </div>
+  </div>
+</section>
+
+<!-- Visor de fotos -->
+<div id="visor" class="modal" onclick="this.classList.remove('open')">
+  <img id="visorImg" style="max-width:100%;max-height:90vh;border-radius:8px">
+</div>
+
+<!-- ============ AJUSTES ============ -->
+<section id="ajustes">
+  <div class="card">
+    <h3>Titular</h3>
+    <label>Tu nombre (se usa por defecto en cada movimiento)</label>
+    <input id="aTitular">
+    <button onclick="guardarTitular()">Guardar</button>
+  </div>
+  <div class="card">
+    <h3>Respaldo</h3>
+    <p class="muted">Los datos viven solo en este teléfono. Exporta un respaldo de vez en cuando.</p>
+    <button onclick="exportar()">Exportar respaldo (.json)</button>
+    <button class="sec" onclick="$('archivo').click()">Importar respaldo</button>
+    <input id="archivo" type="file" accept=".json,application/json" style="display:none" onchange="importar(this)">
+  </div>
+</section>
+
+
+<script>
+// ================= Datos =================
+const KEY = 'finanzas_v2';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const nuevoDB = () => ({
+  titular: 'Yo',
+  cuentas: [{ id: uid(), nombre: 'Tarjeta ejemplo', tipo: 'credito', corte: 10, limite: 30, credito: 20000, color: '#2f6fd6' }],
+  movs: [],
+});
+let D = JSON.parse(localStorage.getItem(KEY) || 'null') || nuevoDB();
+// Siempre hay una cuenta de efectivo
+function migrar() {
+  ['personas', 'pmovs', 'fiados', 'subs', 'subPagos', 'vouchers', 'ventas', 'inversiones'].forEach(k => { if (!Array.isArray(D[k])) D[k] = []; });
+  if (!D.cuentas.some(c => c.tipo === 'efectivo'))
+    D.cuentas.push({ id: uid(), nombre: 'Efectivo', tipo: 'efectivo', saldo: 0, color: '#5b8c6b' });
+}
+migrar();
+const guardar = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(D)); }
+  catch { alert('No hay espacio para guardar. Quita alguna imagen de tarjeta.'); }
+};
+
+// Tipos de evento y sus colores
+const TIPOS = {
+  ingreso: { n: 'Ingreso', c: '#2e9d5b' },
+  egreso:  { n: 'Egreso', c: '#d64541' },
+  credito: { n: 'Compra a crédito', c: '#2f6fd6' },
+  persona: { n: 'Pago de otra persona', c: '#8e44ad' },
+  pago:    { n: 'Pago a tarjeta', c: '#e67e22' },
+  fecha:   { n: 'Corte / límite', c: '#555' },
+};
+const TIPO_CUENTA = { credito: 'Crédito', debito: 'Débito', efectivo: 'Efectivo', persona: 'Persona' };
+const COLORES = ['#2f6fd6', '#16a085', '#c0392b', '#8e44ad', '#d35400', '#2c3e50', '#7f8c8d'];
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+// ================= Utilidades =================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pad = n => String(n).padStart(2, '0');
+const ymd = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;            // m: 0-11
+const diasEn = (y, m) => new Date(y, m + 1, 0).getDate();
+const fechaDia = (y, m, d) => ymd(y, m, Math.min(d, diasEn(y, m)));  // ajusta día 31 en meses cortos
+const idxDe = (y, m) => y * 12 + m;
+const deIdx = i => [Math.floor(i / 12), i % 12];
+const fmt = f => f ? f.split('-').reverse().join('/') : '';
+const hoy = () => { const t = new Date(); return ymd(t.getFullYear(), t.getMonth(), t.getDate()); };
+const suma = arr => arr.reduce((s, x) => s + x.monto, 0);
+const cuentaDe = id => D.cuentas.find(c => c.id === id);
+const esTitular = p => !p || p.trim().toLowerCase() === D.titular.trim().toLowerCase();
+
+// ================= Lógica de tarjeta de crédito =================
+// Cada "periodo" se identifica con el índice del mes en que corta (año*12+mes).
+const corteDe = (c, i) => { const [y, m] = deIdx(i); return fechaDia(y, m, c.corte); };
+const limiteDe = (c, i) => {
+  const [y, m] = deIdx(c.limite > c.corte ? i : i + 1);  // si el límite es antes del corte, cae el mes siguiente
+  return fechaDia(y, m, c.limite);
+};
+// Periodo en el que entra una compra hecha en la fecha f
+const periodoDe = (c, f) => {
+  const [y, m, d] = f.split('-').map(Number);
+  return d <= Math.min(c.corte, diasEn(y, m - 1)) ? idxDe(y, m - 1) : idxDe(y, m - 1) + 1;
+};
+// Todas las mensualidades de una tarjeta de crédito
+function cuotasDe(c) {
+  const out = [];
+  D.movs.filter(m => m.cuentaId === c.id && m.tipo === 'egreso').forEach(m => {
+    const n = m.meses || 1, base = Math.floor(m.monto / n * 100) / 100, i0 = periodoDe(c, m.fecha);
+    for (let k = 0; k < n; k++)
+      out.push({ m, k, n, idx: i0 + k, monto: k === n - 1 ? +(m.monto - base * (n - 1)).toFixed(2) : base });
+  });
+  return out;
+}
+
+function resumenCredito(c) {
+  const cs = cuotasDe(c), h = hoy(), t = new Date();
+  const pagos = suma(D.movs.filter(m => m.cuentaId === c.id && m.tipo !== 'egreso'));
+  const deuda = suma(cs) - pagos;
+  // Periodo que está abierto (todavía no corta)
+  let iCurso = idxDe(t.getFullYear(), t.getMonth()) - 1;
+  while (corteDe(c, iCurso) < h) iCurso++;
+  // Periodo ya cortado cuyo límite de pago aún no pasa
+  const iCerrado = iCurso - 1;
+  const iPago = limiteDe(c, iCerrado) >= h ? iCerrado : iCurso;
+  const pagar = Math.max(0, suma(cs.filter(x => x.idx <= iPago)) - pagos);
+  const enCurso = suma(cs.filter(x => x.idx === iCurso));
+  const personas = {};
+  cs.filter(x => x.idx === iPago && parteDe(x.m) > 0)
+    .forEach(x => personas[x.m.persona] = (personas[x.m.persona] || 0) + x.monto * parteDe(x.m) / x.m.monto);
+  const diferidos = D.movs.filter(m => m.cuentaId === c.id && m.tipo === 'egreso' && m.meses > 1).map(m => {
+    const cobradas = Math.min(m.meses, Math.max(0, iCurso - periodoDe(c, m.fecha)));
+    return { m, cobradas, faltan: m.meses - cobradas, cuota: m.monto / m.meses };
+  }).filter(x => x.faltan > 0);
+  return { deuda, pagar, fechaPago: limiteDe(c, iPago), enCurso, fechaCorte: corteDe(c, iCurso), personas, diferidos };
+}
+
+// Pagos a tarjetas de crédito hechos desde esta cuenta (débito/efectivo)
+const pagosDesde = c => D.movs.filter(m => m.tipo === 'pago' && m.origenId === c.id);
+
+function saldoDebito(c) {
+  const ms = D.movs.filter(m => m.cuentaId === c.id);
+  return (c.saldo || 0) + suma(ms.filter(m => m.tipo === 'ingreso')) - suma(ms.filter(m => m.tipo !== 'ingreso'))
+    - suma(pagosDesde(c)) + flujoPersonas(c.id);
+}
+
+// Clasifica un movimiento para colorearlo
+function clasificar(mv, c) {
+  if (mv.tipo === 'ingreso') return 'ingreso';
+  if (mv.tipo === 'pago') return 'pago';
+  if (!esTitular(mv.persona) && parteDe(mv) > 0) return 'persona';
+  return c && c.tipo === 'credito' ? 'credito' : 'egreso';
+}
+
+// Todos los eventos de un mes (movimientos + cortes + límites + mensualidades)
+function eventosMes(y, m) {
+  const pref = `${y}-${pad(m + 1)}`, ev = [];
+  D.movs.forEach(mv => {
+    if (!mv.fecha.startsWith(pref)) return;
+    const c = cuentaDe(mv.cuentaId);
+    ev.push({ fecha: mv.fecha, tipo: clasificar(mv, c), monto: mv.monto, c, mov: mv });
+  });
+  D.cuentas.filter(c => c.tipo === 'credito').forEach(c => {
+    const i = idxDe(y, m), cs = cuotasDe(c);
+    ev.push({ fecha: corteDe(c, i), tipo: 'fecha', c, txt: 'Fecha de corte', monto: suma(cs.filter(x => x.idx === i)) });
+    [i - 1, i].forEach(j => {
+      const L = limiteDe(c, j);
+      if (!L.startsWith(pref)) return;
+      const delPeriodo = cs.filter(x => x.idx === j);
+      ev.push({ fecha: L, tipo: 'fecha', c, txt: 'Fecha límite de pago', monto: suma(delPeriodo) });
+      delPeriodo.filter(x => x.n > 1).forEach(x => ev.push({
+        fecha: L, tipo: esTitular(x.m.persona) ? 'credito' : 'persona', c, cuota: x, monto: x.monto,
+      }));
+    });
+  });
+  return ev;
+}
+
+// ================= Navegación =================
+const TITULOS = { home: 'Inicio', cal: 'Calendario', nuevo: 'Movimiento', cuentas: 'Cuentas', personas: 'Personas', ventas: 'Ventas 3D', ajustes: 'Ajustes' };
+function irA(s) {
+  const yaVisible = $(s).classList.contains('on');
+  document.querySelectorAll('#menu button, section').forEach(e => e.classList.remove('on'));
+  document.querySelector(`#menu button[data-s="${s}"]`).classList.add('on');
+  $(s).classList.add('on');
+  $('titulo').textContent = TITULOS[s];
+  $('fab').style.display = s === 'nuevo' || (s === 'cuentas' && modo === 'form') ? 'none' : '';
+  toggleMenu(false);
+  window.scrollTo(0, 0);
+  if (s === 'cuentas' && !yaVisible) animarEntrada();
+}
+window.addEventListener('resize', () => layoutStack());
+function toggleMenu(abrir) {
+  const open = abrir ?? !$('menu').classList.contains('open');
+  $('menu').classList.toggle('open', open);
+  $('overlay').classList.toggle('open', open);
+}
+document.querySelectorAll('#menu button').forEach(b => b.onclick = () => {
+  if (b.dataset.s === 'nuevo' && !editMovId) limpiarForm();
+  if (b.dataset.s === 'cuentas') { cuentasVista('lista'); $('cuentas').classList.remove('on'); }  // fuerza animación de entrada
+  if (b.dataset.s === 'personas') personasVista('lista');
+  if (b.dataset.s === 'ventas') ventasVista('lista');
+  irA(b.dataset.s);
+});
+
+// ================= Inicio =================
+const gastosMes = (y, m) => D.movs.filter(x => x.tipo === 'egreso' && x.fecha.startsWith(`${y}-${pad(m + 1)}`));
+const barra = (label, v, max, color, extra = '') => `<div style="margin:8px 0">
+  <div class="row" style="border:none;padding:0"><span>${label}</span><b>${money(v)}</b></div>
+  <div class="bar"><div style="width:${max > 0 ? Math.max(2, v / max * 100) : 0}%;background:${color}"></div></div>${extra}</div>`;
+const diasHasta = f => Math.round((new Date(f + 'T00:00') - new Date(hoy() + 'T00:00')) / 864e5);
+
+function renderHome() {
+  const t = new Date(), y = t.getFullYear(), m = t.getMonth(), dia = t.getDate();
+  const [py, pm] = m ? [y, m - 1] : [y - 1, 11];
+  const g = gastosMes(y, m), total = suma(g);
+  const prev = gastosMes(py, pm), prevHasta = suma(prev.filter(x => +x.fecha.slice(8) <= dia));
+  const ingresos = suma(D.movs.filter(x => x.tipo === 'ingreso' && x.fecha.startsWith(`${y}-${pad(m + 1)}`)));
+  const otros = g.reduce((s, x) => s + parteDe(x), 0);
+
+  $('hMes').textContent = MESES[m].toLowerCase();
+  $('hGasto').textContent = money(total);
+  $('hComp').innerHTML = [
+    `Mes pasado a estas fechas: <b>${money(prevHasta)}</b> (total del mes: ${money(suma(prev))})`,
+    `Ingresos este mes: <b class="pos">${money(ingresos)}</b>`,
+    otros ? `De esto, corresponde a otras personas: <b style="color:${TIPOS.persona.c}">${money(otros)}</b>` : '',
+  ].filter(Boolean).join('<br>');
+
+  // Gasto por cuenta
+  const porC = D.cuentas.map(c => ({ c, v: suma(g.filter(x => x.cuentaId === c.id)) }))
+    .filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+  $('hPorCuenta').innerHTML = porC.map(x => barra(esc(x.c.nombre), x.v, porC[0].v, x.c.color || '#888')).join('');
+
+  // Próximos pagos de tarjetas de crédito
+  const pagos = D.cuentas.filter(c => c.tipo === 'credito').map(c => ({ c, r: resumenCredito(c) }))
+    .sort((a, b) => a.r.fechaPago.localeCompare(b.r.fechaPago));
+  $('hPagos').innerHTML = pagos.length ? pagos.map(({ c, r }) => {
+    const d = diasHasta(r.fechaPago);
+    return `<div class="row"><span><b>${esc(c.nombre)}</b><br>
+      <span class="muted">Antes del ${fmt(r.fechaPago)} · ${d === 0 ? 'hoy' : d === 1 ? 'mañana' : `faltan ${d} días`}</span></span>
+      <b class="${r.pagar > 0 ? 'neg' : 'pos'}">${r.pagar > 0 ? money(r.pagar) : '✅ $0'}</b></div>`;
+  }).join('') + (pagos.length > 1 ? `<div class="row"><b>Total</b><b>${money(pagos.reduce((s, p) => s + p.r.pagar, 0))}</b></div>` : '')
+    : '<span class="muted">No tienes tarjetas de crédito</span>';
+
+  // Personas: quién te debe y a quién le debes
+  $('hPersonasCard').style.display = D.personas.length ? '' : 'none';
+  const res = D.personas.map(p => ({ p, t: resumenPersona(p).total }));
+  const meDeben = res.filter(x => x.t > 0.005).reduce((s, x) => s + x.t, 0);
+  const debo = res.filter(x => x.t < -0.005).reduce((s, x) => s - x.t, 0);
+  $('hPersonas').innerHTML = `<div class="row"><span>Te deben</span><b class="pos">${money(meDeben)}</b></div>
+    <div class="row"><span>Debes</span><b class="neg">${money(debo)}</b></div>`
+    + res.filter(x => Math.abs(x.t) > 0.005).map(({ p, t }) => `
+      <div class="row" style="cursor:pointer" onclick="irA('personas');personasVista('detalle','${p.id}')">
+        <span style="display:flex;align-items:center;gap:8px">${avatar(p, 30)} ${esc(p.nombre)}</span>
+        <b class="${clsSaldo(t)}">${t > 0 ? '+' : '-'}${money(Math.abs(t))}</b></div>`).join('');
+
+  // Saldos de débito y efectivo
+  const grupo = tipo => {
+    const cs = D.cuentas.filter(c => c.tipo === tipo);
+    if (!cs.length) return '';
+    const filas = cs.map(c => { const s = saldoDebito(c);
+      return `<div class="row"><span>${esc(c.nombre)}</span><b class="${s >= 0 ? 'pos' : 'neg'}">${money(s)}</b></div>`; }).join('');
+    const tot = cs.reduce((s, c) => s + saldoDebito(c), 0);
+    return `<div class="fechaHd">${TIPO_CUENTA[tipo]}${cs.length > 1 ? ` — total ${money(tot)}` : ''}</div>${filas}`;
+  };
+  $('hSaldos').innerHTML = grupo('debito') + grupo('efectivo') || '<span class="muted">Sin cuentas de débito o efectivo</span>';
+
+  // Top 5 locales
+  const porL = {};
+  g.forEach(x => { const k = x.local || 'Sin local'; porL[k] = (porL[k] || 0) + x.monto; });
+  const top = Object.entries(porL).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('hLocales').innerHTML = top.length ? top.map(([k, v]) => barra(esc(k), v, top[0][1], '#00838f')).join('')
+    : '<span class="muted">Sin gastos este mes</span>';
+
+  // Últimos 6 meses
+  const meses = [];
+  for (let k = 5; k >= 0; k--) { const [yy, mm] = deIdx(idxDe(y, m) - k); meses.push({ mm, v: suma(gastosMes(yy, mm)) }); }
+  const mx = Math.max(...meses.map(x => x.v));
+  $('hMeses').innerHTML = meses.map(x => `<div>
+    <span>${x.v ? '$' + Math.round(x.v).toLocaleString('es-MX') : ''}</span>
+    <div class="col" style="height:${mx ? Math.max(2, x.v / mx * 85) : 0}%"></div>
+    <span>${MESES[x.mm].slice(0, 3)}</span></div>`).join('');
+}
+
+// ================= Calendario =================
+const t0 = new Date();
+let calY = t0.getFullYear(), calM = t0.getMonth(), diaSel = null;
+const filtros = new Set(Object.keys(TIPOS));
+
+function moverMes(d) {
+  calM += d;
+  if (calM < 0) { calM = 11; calY--; }
+  if (calM > 11) { calM = 0; calY++; }
+  diaSel = null; renderCal();
+}
+function selDia(f) { diaSel = diaSel === f ? null : f; renderCal(); }
+function toggleFiltro(t) { filtros.has(t) ? filtros.delete(t) : filtros.add(t); renderCal(); }
+
+function renderCal() {
+  $('calTit').textContent = `${MESES[calM]} ${calY}`;
+  $('chips').innerHTML = Object.entries(TIPOS).map(([k, v]) =>
+    `<span class="chip ${filtros.has(k) ? '' : 'off'}" style="background:${v.c}" onclick="toggleFiltro('${k}')">${v.n}</span>`).join('');
+
+  const fc = $('fCuenta').value;
+  const ev = eventosMes(calY, calM).filter(e => filtros.has(e.tipo) && (!fc || (e.c && e.c.id === fc) || (e.mov && e.mov.origenId === fc)));
+
+  // Cuadrícula
+  const primero = new Date(calY, calM, 1).getDay(), n = diasEn(calY, calM), h = hoy();
+  let html = ['D', 'L', 'M', 'M', 'J', 'V', 'S'].map(x => `<div class="hd">${x}</div>`).join('');
+  html += '<div></div>'.repeat(primero);
+  for (let d = 1; d <= n; d++) {
+    const f = ymd(calY, calM, d), es = ev.filter(e => e.fecha === f);
+    html += `<div class="dia${f === h ? ' hoy' : ''}${f === diaSel ? ' sel' : ''}" onclick="selDia('${f}')">
+      <div>${d}</div>${es.slice(0, 9).map(e => `<span class="dot${e.tipo === 'fecha' ? ' sq' : ''}" style="background:${TIPOS[e.tipo].c}"></span>`).join('')}</div>`;
+  }
+  $('grid').innerHTML = html;
+
+  // Lista
+  const lista = (diaSel ? ev.filter(e => e.fecha === diaSel) : ev).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  $('listaTit').textContent = diaSel ? fmt(diaSel) : `Todo ${MESES[calM].toLowerCase()}`;
+  $('btnMes').style.display = diaSel ? '' : 'none';
+  const tot = {};
+  lista.filter(e => e.mov).forEach(e => tot[e.tipo] = (tot[e.tipo] || 0) + e.monto);
+  $('totales').innerHTML = Object.entries(tot).map(([k, v]) =>
+    `<span style="color:${TIPOS[k].c}">● ${TIPOS[k].n}: <b>${money(v)}</b></span>`).join(' &nbsp; ');
+
+  // Fechas de corte/límite y mensualidades que ya pasaron se van al final, en rojo
+  const yaPaso = e => !e.mov && e.fecha < h;
+  const vigentes = lista.filter(e => !yaPaso(e)), pasados = lista.filter(yaPaso);
+  let prev = '';
+  $('lista').innerHTML = !lista.length ? '<p class="muted">Sin movimientos</p>'
+    : vigentes.map(e => {
+        const hd = e.fecha !== prev && !diaSel ? `<div class="fechaHd">${fmt(e.fecha)}</div>` : '';
+        prev = e.fecha;
+        return hd + itemHTML(e);
+      }).join('')
+    + (pasados.length ? `<div class="fechaHd" style="margin-top:16px;color:#d64541">⏰ Ya pasaron</div>` + pasados.map(e => itemHTML(e, true)).join('') : '');
+}
+
+function itemHTML(e, pasado = false) {
+  const col = pasado ? '#d64541' : TIPOS[e.tipo].c, mv = e.mov, sub = pasado ? [fmt(e.fecha)] : [];
+  let titulo, acciones = '';
+  if (e.c) sub.push(esc(e.c.nombre));
+  if (mv) {
+    titulo = esc(mv.local) || TIPOS[e.tipo].n;
+    if (mv.local) sub.push(TIPOS[e.tipo].n);
+    if (!esTitular(mv.persona)) sub.push(mv.personaId && mv.cargar === false
+      ? `🤝 con ${esc(mv.persona)} (no se le carga)`
+      : '👤 ' + esc(mv.persona) + (mv.personaId && mv.parte < mv.monto ? ` (su parte ${money(mv.parte)})` : ''));
+    if (mv.meses > 1) sub.push(`a ${mv.meses} meses (${money(mv.monto / mv.meses)}/mes)`);
+    if (mv.origenId) sub.push('desde ' + esc(cuentaDe(mv.origenId)?.nombre || 'cuenta eliminada'));
+    if (mv.nota) sub.push(esc(mv.nota));
+    acciones = `<button class="mini sec" onclick="editarMov('${mv.id}')">✎</button><button class="mini del" onclick="borrarMov('${mv.id}')">✕</button>`;
+  } else if (e.cuota) {
+    const x = e.cuota;
+    titulo = `Mensualidad ${x.k + 1}/${x.n} — ${esc(x.m.local) || 'compra'}`;
+    if (!esTitular(x.m.persona)) sub.push('👤 ' + esc(x.m.persona));
+    sub.push(x.n - x.k - 1 > 0 ? `después de esta faltan ${x.n - x.k - 1}` : 'última mensualidad');
+  } else {
+    titulo = e.txt;
+    sub.push(`cargos del periodo: ${money(e.monto)}`);
+  }
+  const monto = mv || e.cuota ? `<b style="color:${col}">${e.tipo === 'ingreso' ? '+' : ''}${money(e.monto)}</b>` : '';
+  return `<div class="ev" style="border-color:${col}${pasado ? ';background:#fdecea;color:#b03a2e' : ''}">
+    <div><div>${titulo}</div><div class="muted">${sub.join(' · ')}</div></div>
+    <div style="text-align:right;white-space:nowrap">${monto}<br>${acciones}</div></div>`;
+}
+
+// ================= Movimientos =================
+let editMovId = null;
+
+function actualizarForm() {
+  const c = cuentaDe($('mCuenta').value);
+  if (!c) return;
+  const prevTipo = $('mTipo').value;
+  const creditos = D.cuentas.filter(x => x.tipo === 'credito');
+  const opts = c.tipo === 'credito'
+    ? [['egreso', 'Compra / cargo'], ['pago', 'Pago a la tarjeta'], ['ingreso', 'Reembolso / bonificación']]
+    : [['egreso', 'Gasto / retiro'], ['ingreso', 'Ingreso / depósito'],
+       ...(creditos.length ? [['pagoTC', 'Pagar tarjeta de crédito']] : [])];
+  $('mTipo').innerHTML = opts.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+  if (opts.some(o => o[0] === prevTipo)) $('mTipo').value = prevTipo;
+
+  // Pago de tarjeta: desde débito/efectivo (elige tarjeta) o desde la tarjeta (elige de dónde sale)
+  const tipo = $('mTipo').value;
+  const esPagoTC = tipo === 'pagoTC', esPago = c.tipo === 'credito' && tipo === 'pago';
+  $('bloqueDestino').style.display = esPagoTC ? '' : 'none';
+  $('bloqueOrigen').style.display = esPago ? '' : 'none';
+  $('bloqueDetalle').style.display = esPagoTC || esPago ? 'none' : '';
+  const prevQ = $('mQuien').value;
+  $('mQuien').innerHTML = `<option value="">Mío (${esc(D.titular)})</option>`
+    + D.personas.map(p => `<option value="p:${p.id}">👤 ${esc(p.nombre)}</option>`).join('')
+    + '<option value="otro">Otro nombre (sin perfil)</option>';
+  if ([...$('mQuien').options].some(o => o.value === prevQ)) $('mQuien').value = prevQ;
+  const q = $('mQuien').value;
+  $('bloqueQuien').style.display = tipo === 'egreso' ? '' : 'none';
+  $('mPersona').style.display = q === 'otro' ? '' : 'none';
+  $('bloqueParte').style.display = q.startsWith('p:') ? '' : 'none';
+  $('bloqueParteMonto').style.display = $('mCargar').checked ? '' : 'none';
+  $('mCargarTip').textContent = $('mCargar').checked ? ''
+    : 'Solo aparecerá en su perfil como referencia; no cambia lo que te debe.';
+  if (esPagoTC) {
+    const prevD = $('mDestino').value;
+    $('mDestino').innerHTML = creditos.map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+    if (creditos.some(x => x.id === prevD)) $('mDestino').value = prevD;
+    const r = resumenCredito(cuentaDe($('mDestino').value));
+    $('infoDestino').innerHTML = `Próximo pago: <b>${money(r.pagar)}</b> antes del ${fmt(r.fechaPago)} · Deuda total: ${money(r.deuda)}`
+      + (r.pagar > 0 ? ` <button class="mini" onclick="$('mMonto').value='${r.pagar.toFixed(2)}'">Usar ${money(r.pagar)}</button>` : '')
+      + `<br>Tienes en ${esc(c.nombre)}: <b>${money(saldoDebito(c))}</b>`;
+  }
+  if (esPago) {
+    const prevO = $('mOrigen').value;
+    const fuentes = D.cuentas.filter(x => x.tipo === 'debito' || x.tipo === 'efectivo');
+    $('mOrigen').innerHTML = '<option value="">Otra cuenta / no registrar</option>'
+      + fuentes.map(x => `<option value="${x.id}">${esc(x.nombre)} (${money(saldoDebito(x))})</option>`).join('');
+    if (fuentes.some(x => x.id === prevO)) $('mOrigen').value = prevO;
+  }
+
+  const diferible = c.tipo === 'credito' && $('mTipo').value === 'egreso';
+  $('bloqueMeses').style.display = diferible ? '' : 'none';
+  const monto = parseFloat($('mMonto').value) || 0, meses = +$('mMeses').value, f = $('mFecha').value;
+  let p = '';
+  if (diferible && monto > 0 && f) {
+    const i0 = periodoDe(c, f);
+    p = meses > 1
+      ? `${meses} pagos de <b>${money(monto / meses)}</b>. Primera mensualidad: ${fmt(limiteDe(c, i0))}, última: ${fmt(limiteDe(c, i0 + meses - 1))}.`
+      : `Entra en el corte del ${fmt(corteDe(c, i0))}, se paga antes del ${fmt(limiteDe(c, i0))}.`;
+  }
+  $('preview').innerHTML = p;
+}
+
+function limpiarForm() {
+  editMovId = null;
+  $('formTit').textContent = 'Nuevo movimiento';
+  $('btnCancelar').style.display = 'none';
+  $('mMonto').value = $('mLocal').value = $('mNota').value = '';
+  $('mPersona').value = ''; $('mQuien').value = ''; $('mParte').value = '';
+  $('mCargar').checked = false;
+  retornoPersona = null;
+  $('mFecha').value = hoy();
+  $('mMeses').value = '1';
+  actualizarForm();
+}
+
+function guardarMov() {
+  const c = cuentaDe($('mCuenta').value);
+  const monto = parseFloat($('mMonto').value);
+  if (!c) return alert('Primero crea una cuenta');
+  if (!(monto > 0)) return alert('Pon una cantidad mayor a 0');
+  let tipo = $('mTipo').value, cuentaId = c.id, origenId;
+  if (tipo === 'pagoTC') {
+    // Se guarda como pago en la tarjeta de crédito, saliendo de esta cuenta
+    const t = cuentaDe($('mDestino').value);
+    if (!t) return alert('Elige la tarjeta a pagar');
+    const disp = saldoDebito(c) + (editMovId ? (D.movs.find(x => x.id === editMovId)?.origenId === c.id ? D.movs.find(x => x.id === editMovId).monto : 0) : 0);
+    if (monto > disp && !confirm(`En ${c.nombre} solo tienes ${money(disp)}. ¿Registrar el pago de todos modos?`)) return;
+    tipo = 'pago'; cuentaId = t.id; origenId = c.id;
+  } else if (c.tipo === 'credito' && tipo === 'pago') {
+    origenId = $('mOrigen').value || undefined;
+  }
+  const esPago = tipo === 'pago';
+  // ¿De quién es el gasto? Mío, de un perfil (con su parte) u otro nombre
+  const q = $('mQuien').value;
+  let persona = D.titular, personaId, parte, cargar;
+  if (tipo === 'egreso' && q.startsWith('p:') && personaDe(q.slice(2))) {
+    const pp = personaDe(q.slice(2));
+    personaId = pp.id; persona = pp.nombre;
+    cargar = $('mCargar').checked;   // si no, solo aparece en su perfil sin afectar su cuenta
+    if (cargar) {
+      parte = parseFloat($('mParte').value);
+      if (!(parte > 0) || parte > monto) parte = monto;
+    }
+  } else if (tipo === 'egreso' && q === 'otro') persona = $('mPersona').value.trim() || D.titular;
+  const mv = {
+    id: editMovId || uid(), cuentaId, tipo, monto, origenId,
+    fecha: $('mFecha').value || hoy(),
+    persona, personaId, parte, cargar,
+    local: esPago ? '' : $('mLocal').value.trim(),
+    meses: c.tipo === 'credito' && tipo === 'egreso' ? +$('mMeses').value : 1,
+    nota: $('mNota').value.trim(),
+  };
+  if (editMovId) D.movs = D.movs.map(x => x.id === editMovId ? mv : x);
+  else D.movs.push(mv);
+  guardar();
+  if (retornoPersona && personaDe(retornoPersona)) {   // venía del perfil de una persona
+    const pid = retornoPersona;
+    limpiarForm(); render(); irA('personas'); personasVista('detalle', pid);
+    return;
+  }
+  // Ir al calendario en el mes del movimiento
+  const [y, m] = mv.fecha.split('-').map(Number);
+  calY = y; calM = m - 1; diaSel = mv.fecha;
+  limpiarForm(); render(); irA('cal');
+}
+
+function editarMov(id) {
+  const mv = D.movs.find(x => x.id === id);
+  editMovId = id;
+  $('mCuenta').value = mv.cuentaId;
+  actualizarForm();
+  $('mTipo').value = mv.tipo;
+  actualizarForm();
+  $('mOrigen').value = mv.origenId || '';
+  $('mFecha').value = mv.fecha; $('mMonto').value = mv.monto;
+  $('mMeses').value = String(mv.meses || 1);
+  $('mQuien').value = mv.personaId && personaDe(mv.personaId) ? 'p:' + mv.personaId : (esTitular(mv.persona) ? '' : 'otro');
+  $('mPersona').value = esTitular(mv.persona) ? '' : mv.persona; $('mParte').value = mv.parte ?? '';
+  $('mCargar').checked = !!mv.personaId && mv.cargar !== false;
+  $('mLocal').value = mv.local; $('mNota').value = mv.nota;
+  $('formTit').textContent = 'Editar movimiento';
+  $('btnCancelar').style.display = '';
+  actualizarForm(); irA('nuevo');
+}
+
+function borrarMov(id) {
+  if (!confirm('¿Borrar este movimiento?')) return;
+  D.movs = D.movs.filter(x => x.id !== id);
+  guardar(); render();
+}
+
+function nuevoEn(cuentaId) {
+  limpiarForm(); $('mCuenta').value = cuentaId; actualizarForm(); irA('nuevo');
+}
+
+// ================= Cuentas =================
+// modo: 'lista' (cartera apilada) | 'detalle' (una cuenta abierta) | 'form' (agregar/editar)
+let editCuentaId = null, sel = null, modo = 'lista', tempImg = null;
+const TAM_IMG = { tarjeta: [856, 540], billete: [920, 400] };   // tamaño en px al que se guardan las imágenes
+const COLOR_BILLETE = '#5b8c6b';
+const PEEK = 64;   // cuánto se asoma cada tarjeta en la pila
+
+const oscurecer = (hex, f) => {
+  const n = parseInt((hex || '#555555').slice(1), 16);
+  const k = v => Math.round(v * (1 - f));
+  return `rgb(${k(n >> 16)},${k((n >> 8) & 255)},${k(n & 255)})`;
+};
+
+// Dibuja una cuenta como tarjeta de banco (o billete si es efectivo)
+function tarjetaHTML(c) {
+  const color = c.color || '#555555';
+  const fondo = c.imagen
+    ? `background-image:linear-gradient(135deg,#0007,#0001 60%,#0006),url('${c.imagen}');background-size:cover;background-position:center`
+    : `background:linear-gradient(135deg, ${color}, ${oscurecer(color, .45)})`;
+  let label, valor, extra = '';
+  if (c.tipo === 'credito') {
+    const r = resumenCredito(c);
+    label = `Próximo pago · ${fmt(r.fechaPago).slice(0, 5)}`;
+    valor = money(r.pagar);
+    extra = `Deuda total ${money(r.deuda)}`;
+  } else {
+    label = 'Saldo';
+    valor = money(saldoDebito(c));
+  }
+  if (c.tipo === 'efectivo') return `<div class="billete" style="${fondo}">
+      <div class="bmarco"></div><div class="bsello">$</div>
+      <div class="ttop"><b class="bnombre">${esc(c.nombre)}</b><b class="tval">${valor}</b></div>
+      <div class="bvalor"><span>${label}</span><b>${valor}</b></div></div>`;
+  return `<div class="tarjeta" style="${fondo}">
+      <div class="ttop"><div><b>${esc(c.nombre)}</b><span>${TIPO_CUENTA[c.tipo]}</span></div><b class="tval">${valor}</b></div>
+      <div class="chipt"></div>
+      <div class="tbottom">
+        <div><span>${label}</span><b>${valor}</b>${extra ? `<span>${extra}</span>` : ''}</div>
+        <span class="digitos">${c.digitos ? '•••• ' + esc(c.digitos) : ''}</span>
+      </div></div>`;
+}
+const ADD_HTML = `<div class="addcard"><div class="ttop"><b>＋ Agregar cuenta</b></div><div class="mas">+</div><div></div></div>`;
+
+// ---------- Pila tipo wallet ----------
+// De atrás hacia adelante: agregar cuenta, efectivo, tarjetas en el orden en que se agregaron
+const ordenStack = () => ['add',
+  ...D.cuentas.filter(c => c.tipo === 'efectivo').map(c => c.id),
+  ...D.cuentas.filter(c => c.tipo !== 'efectivo').map(c => c.id)];
+const slotDe = id => $('stack').querySelector(`.slot[data-id="${id}"]`);
+
+function contenidoSlot(id) {
+  if (modo === 'form' && id === sel) return tarjetaHTML(cuentaPreview());
+  return id === 'add' ? ADD_HTML : tarjetaHTML(cuentaDe(id));
+}
+
+function renderStack() {
+  const cont = $('stack'), ids = ordenStack();
+  [...cont.children].forEach(el => { if (!ids.includes(el.dataset.id)) el.remove(); });
+  ids.forEach(id => {
+    let el = slotDe(id);
+    if (!el) {   // las nuevas entran desde abajo
+      el = document.createElement('div');
+      el.className = 'slot'; el.dataset.id = id;
+      el.onclick = () => tocarSlot(id);
+      el.style.transform = `translateY(${window.innerHeight}px)`;
+      cont.appendChild(el);
+    }
+    el.innerHTML = contenidoSlot(id);
+  });
+  layoutStack();
+}
+
+function layoutStack() {
+  const cont = $('stack'), ids = ordenStack();
+  if (!cont.clientWidth) return;   // pantalla oculta
+  const PAD = 8, alto = id => slotDe(id).offsetHeight;
+  const mover = (id, y, s, z) => {
+    const el = slotDe(id);
+    el.style.transform = `translateY(${y}px) scale(${s})`; el.style.zIndex = z; el.style.opacity = 1;
+  };
+  let H;
+  if (!sel) {
+    ids.forEach((id, i) => { mover(id, PAD + i * PEEK, 1, i + 1); });
+    H = PAD + (ids.length - 1) * PEEK + alto(ids[ids.length - 1]);
+  } else {
+    // la elegida sube hasta arriba y las demás se juntan en una pila abajo
+    const hs = alto(sel), resto = ids.filter(x => x !== sel), base = PAD + hs + 18;
+    mover(sel, PAD, 1, 100);
+    resto.forEach((id, j) => mover(id, base + j * 9, .92, j + 1));
+    H = base + Math.max(0, resto.length - 1) * 9 + 30;
+  }
+  cont.style.height = (H + PAD + 6) + 'px';
+}
+
+function animarEntrada() {
+  const cont = $('stack'), els = ordenStack().map(slotDe).filter(Boolean);
+  els.forEach(el => { el.style.transition = 'none'; el.style.transform = `translateY(${window.innerHeight}px)`; el.style.opacity = 0; });
+  cont.offsetHeight;   // aplica la posición inicial antes de animar
+  els.forEach((el, i) => { el.style.transition = ''; el.style.transitionDelay = (i * 70) + 'ms'; });
+  layoutStack();
+  setTimeout(() => els.forEach(el => el.style.transitionDelay = ''), 1000);
+}
+
+function animarPanel(id) {
+  const el = $(id);
+  el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim');
+}
+
+function tocarSlot(id) {
+  if (modo === 'lista') return id === 'add' ? abrirFormCuenta() : cuentasVista('detalle', id);
+  if (modo === 'form' && id === sel) return;
+  cuentasVista('lista');   // tocar la tarjeta abierta o la pila regresa a la cartera
+}
+
+function cuentasVista(v, id) {
+  if (v === 'detalle' && !cuentaDe(id)) v = 'lista';
+  modo = v;
+  sel = v === 'detalle' ? id : v === 'form' ? (editCuentaId || 'add') : null;
+  if (v !== 'form') editCuentaId = null;
+  $('cvDetalle').style.display = v === 'detalle' ? '' : 'none';
+  $('cvForm').style.display = v === 'form' ? '' : 'none';
+  $('fab').style.display = v === 'form' ? 'none' : '';
+  renderCuentas();
+  if (v !== 'lista') animarPanel(v === 'detalle' ? 'cvDetalle' : 'cvForm');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderCuentas() {
+  if (sel && sel !== 'add' && !cuentaDe(sel)) { modo = 'lista'; sel = null; editCuentaId = null;
+    $('cvDetalle').style.display = $('cvForm').style.display = 'none'; }
+  renderStack();
+  if (modo === 'detalle') $('detalleCuenta').innerHTML = detalleHTML(cuentaDe(sel));
+}
+
+function detalleHTML(c) {
+  let body = '';
+  if (c.tipo === 'credito') {
+    const r = resumenCredito(c);
+    body = `
+      <div class="row"><span class="muted">Corte día ${c.corte} · Límite de pago día ${c.limite}</span></div>
+      <div class="row"><span>Próximo pago, antes del <b>${fmt(r.fechaPago)}</b></span>
+        <b class="${r.pagar > 0 ? 'neg' : 'pos'}">${r.pagar > 0 ? money(r.pagar) : '✅ $0'}</b></div>
+      <div class="row"><span>Periodo actual (corta ${fmt(r.fechaCorte)})</span><b>${money(r.enCurso)}</b></div>
+      <div class="row"><span>Deuda total (con meses futuros)</span><b>${money(r.deuda)}</b></div>
+      ${c.credito ? `<div class="row"><span>Crédito disponible</span><b class="pos">${money(c.credito - r.deuda)}</b></div>` : ''}
+      ${Object.keys(r.personas).length ? `<div class="row"><span>Del próximo pago corresponde a:</span><span>${
+        Object.entries(r.personas).map(([p, v]) => `👤 ${esc(p)} <b>${money(v)}</b>`).join('<br>')}</span></div>` : ''}
+      ${r.diferidos.length ? `<div style="margin-top:8px"><b>Meses diferidos</b>${r.diferidos.map(x => `
+        <div class="row"><span>${esc(x.m.local) || 'Compra'} ${esTitular(x.m.persona) ? '' : '👤 ' + esc(x.m.persona)}<br>
+          <span class="muted">${money(x.m.monto)} a ${x.m.meses} meses · ${x.cobradas}/${x.m.meses} cobradas · faltan ${x.faltan}</span></span>
+          <span style="text-align:right"><b>${money(x.cuota)}</b>/mes<br><span class="muted">resta ${money(x.cuota * x.faltan)}</span></span></div>`).join('')}</div>` : ''}`;
+  } else {
+    const ms = D.movs.filter(m => m.cuentaId === c.id);
+    body = `
+      <div class="row"><span>Saldo inicial</span><b>${money(c.saldo || 0)}</b></div>
+      <div class="row"><span>Entradas</span><b class="pos">+${money(suma(ms.filter(m => m.tipo === 'ingreso')))}</b></div>
+      <div class="row"><span>Salidas</span><b class="neg">-${money(suma(ms.filter(m => m.tipo !== 'ingreso')))}</b></div>
+      ${pagosDesde(c).length ? `<div class="row"><span>Pagos a tarjetas de crédito</span><b style="color:${TIPOS.pago.c}">-${money(suma(pagosDesde(c)))}</b></div>` : ''}
+      ${Math.abs(flujoPersonas(c.id)) > 0.005 ? `<div class="row"><span>Préstamos y pagos con personas</span><b class="${flujoPersonas(c.id) >= 0 ? 'pos' : 'neg'}">${flujoPersonas(c.id) >= 0 ? '+' : '-'}${money(Math.abs(flujoPersonas(c.id)))}</b></div>` : ''}
+      <div class="row"><b>Saldo actual</b><b class="${saldoDebito(c) >= 0 ? 'pos' : 'neg'}">${money(saldoDebito(c))}</b></div>`;
+  }
+  const movs = D.movs.filter(m => m.cuentaId === c.id || m.origenId === c.id)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 50);
+  let prev = '';
+  const lista = movs.map(mv => {
+    const hd = mv.fecha !== prev ? `<div class="fechaHd">${fmt(mv.fecha)}</div>` : '';
+    prev = mv.fecha;
+    const cm = cuentaDe(mv.cuentaId);
+    return hd + itemHTML({ fecha: mv.fecha, tipo: clasificar(mv, cm), monto: mv.monto, c: cm, mov: mv });
+  }).join('');
+  return `<div style="margin:4px 0 10px">
+      <button class="mini sec" onclick="cuentasVista('lista')">← Mis cuentas</button>
+      <button class="mini" onclick="nuevoEn('${c.id}')">+ Movimiento</button>
+      <button class="mini sec" onclick="abrirFormCuenta('${c.id}')">Editar / diseño</button>
+    </div>
+    <div class="card">${body}</div>
+    <div class="card"><h3>Movimientos</h3>${lista || '<p class="muted">Sin movimientos todavía</p>'}</div>`;
+}
+
+// ---------- Formulario de cuenta ----------
+function actualizarFormCuenta() {
+  const t = $('cTipo').value;
+  $('bloqueCredito').style.display = t === 'credito' ? '' : 'none';
+  $('bloqueDebito').style.display = t === 'credito' ? 'none' : '';
+  $('bloqueDigitos').style.display = t === 'efectivo' ? 'none' : '';
+  const [w, h] = TAM_IMG[t === 'efectivo' ? 'billete' : 'tarjeta'];
+  $('cImgTip').textContent = `Tamaño ideal: ${w} × ${h} px (PNG o JPG). Si es de otro tamaño se recorta al centro.`;
+  previewCuenta();
+}
+
+function cuentaPreview() {
+  const base = cuentaDe(editCuentaId) || {};
+  return {
+    ...base, id: editCuentaId || '_preview',
+    nombre: $('cNombre').value.trim() || 'Nombre de la cuenta',
+    tipo: $('cTipo').value, color: $('cColor').value, imagen: tempImg, digitos: $('cDigitos').value.trim(),
+    corte: base.corte || 10, limite: base.limite || 30,
+  };
+}
+
+// La tarjeta seleccionada arriba funciona como vista previa en vivo
+function previewCuenta() {
+  $('btnQuitarImg').style.display = tempImg ? '' : 'none';
+  if (modo !== 'form' || !slotDe(sel)) return;
+  slotDe(sel).innerHTML = tarjetaHTML(cuentaPreview());
+  layoutStack();
+}
+
+function cargarImagen(input) {
+  const f = input.files[0];
+  if (!f) return;
+  const [W, H] = TAM_IMG[$('cTipo').value === 'efectivo' ? 'billete' : 'tarjeta'];
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const s = Math.max(W / img.width, H / img.height), w = img.width * s, h = img.height * s;
+    cv.getContext('2d').drawImage(img, (W - w) / 2, (H - h) / 2, w, h);   // recorte tipo "cover"
+    tempImg = cv.toDataURL('image/jpeg', 0.85);
+    URL.revokeObjectURL(img.src);
+    previewCuenta();
+  };
+  img.onerror = () => alert('No se pudo leer la imagen');
+  img.src = URL.createObjectURL(f);
+  input.value = '';
+}
+
+function abrirFormCuenta(id) {
+  const c = cuentaDe(id);
+  $('cNombre').value = c ? c.nombre : '';
+  $('cTipo').value = c ? c.tipo : 'credito';
+  $('cCorte').value = c?.corte || ''; $('cLimite').value = c?.limite || '';
+  $('cCredito').value = c?.credito || ''; $('cSaldo').value = c?.saldo || '';
+  $('cDigitos').value = c?.digitos || '';
+  $('cColor').value = c?.color || COLORES[D.cuentas.length % COLORES.length];
+  tempImg = c?.imagen || null;
+  $('cuentaTit').textContent = c ? 'Editar cuenta' : 'Agregar cuenta';
+  $('btnBorrarCuenta').style.display = c ? '' : 'none';
+  $('paleta').innerHTML = [...COLORES, COLOR_BILLETE, '#00838f', '#212121', '#b8860b'].map(col =>
+    `<span class="sw" style="background:${col}" onclick="$('cColor').value='${col}';previewCuenta()"></span>`).join('');
+  editCuentaId = c ? id : null;
+  actualizarFormCuenta();
+  cuentasVista('form');
+  irA('cuentas');
+}
+
+function guardarCuenta() {
+  const nombre = $('cNombre').value.trim(), tipo = $('cTipo').value;
+  if (!nombre) return alert('Ponle nombre a la cuenta');
+  const c = cuentaDe(editCuentaId) || { id: uid() };
+  const datos = { nombre, tipo, color: $('cColor').value, imagen: tempImg || undefined,
+                  digitos: tipo === 'efectivo' ? '' : $('cDigitos').value.trim() };
+  if (tipo === 'credito') {
+    const corte = parseInt($('cCorte').value), limite = parseInt($('cLimite').value);
+    if (!(corte >= 1 && corte <= 31 && limite >= 1 && limite <= 31)) return alert('Día de corte y límite deben ser entre 1 y 31');
+    Object.assign(datos, { corte, limite, credito: parseFloat($('cCredito').value) || 0 });
+  } else {
+    datos.saldo = parseFloat($('cSaldo').value) || 0;
+  }
+  Object.assign(c, datos);
+  if (!editCuentaId) D.cuentas.push(c);
+  guardar();
+  cuentasVista('detalle', c.id);
+  render();
+}
+
+function borrarCuenta(id) {
+  const n = D.movs.filter(m => m.cuentaId === id).length;
+  if (!confirm(`¿Eliminar esta cuenta${n ? ` y sus ${n} movimientos` : ''}?`)) return;
+  D.cuentas = D.cuentas.filter(c => c.id !== id);
+  D.movs = D.movs.filter(m => m.cuentaId !== id);
+  D.movs.forEach(m => { if (m.origenId === id) delete m.origenId; });   // los pagos quedan en la tarjeta
+  guardar(); cuentasVista('lista'); render();
+}
+// ================= Personas =================
+// Saldo positivo = la persona te debe; negativo = tú le debes.
+let personaSel = null, pModo = 'lista', editSusId = null, voucherSel = null, modalCb = null, retornoPersona = null;
+const personaDe = id => D.personas.find(p => p.id === id);
+// Parte de un gasto que le corresponde a otra persona (0 si solo está "con" ella sin cargarle)
+const parteDe = m => esTitular(m.persona) || (m.personaId && m.cargar === false) ? 0
+  : (m.personaId ? (m.parte ?? m.monto) : m.monto);
+const fuentesDinero = () => D.cuentas.filter(c => c.tipo === 'debito' || c.tipo === 'efectivo');
+const opcionesCuenta = vacio => `<option value="">${vacio}</option>`
+  + fuentesDinero().map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+const ymIdx = s => { const [y, m] = s.split('-').map(Number); return idxDe(y, m - 1); };
+const idxYm = i => { const [y, m] = deIdx(i); return `${y}-${pad(m + 1)}`; };
+const nombreMes = s => { const [y, m] = s.split('-').map(Number); return `${MESES[m - 1].slice(0, 3)} ${y}`; };
+const esAbono = t => t === 'meAbono' || t === 'leAbone';
+const clsSaldo = v => v > 0.005 ? 'pos' : v < -0.005 ? 'neg' : 'muted';
+const textoSaldo = (v, nombre) => v > 0.005 ? `${nombre} te debe ${money(v)}` : v < -0.005 ? `Le debes ${money(-v)}` : 'Están a mano';
+const avatar = (p, s = 44) => `<div class="avatar" style="background:${p.color};width:${s}px;height:${s}px;flex-basis:${s}px">${esc((p.nombre.trim()[0] || '?').toUpperCase())}</div>`;
+
+// ---------- Cuenta (préstamos, gastos compartidos, abonos) ----------
+function entradasPersona(p) {
+  const T = {
+    lePreste: [1, 'Le prestaste'], mePresto: [-1, 'Te prestó'], elPago: [-1, 'Pagó algo de los dos'],
+    meAbono: [-1, 'Te pagó / abonó'], leAbone: [1, 'Le pagaste / abonaste'],
+  };
+  const out = [];
+  D.pmovs.filter(m => m.personaId === p.id).forEach(m => {
+    const [sg, t] = T[m.tipo], sub = [];
+    if (m.tipo === 'elPago') sub.push(`total ${money(m.monto)} · tu parte ${money(m.miParte)}`);
+    if (m.cuentaId) sub.push((sg > 0 ? 'salió de ' : 'entró a ') + (cuentaDe(m.cuentaId)?.nombre || 'cuenta eliminada'));
+    out.push({ fecha: m.fecha, valor: sg * (m.tipo === 'elPago' ? m.miParte : m.monto),
+      titulo: m.nota ? `${t}: ${m.nota}` : t, sub: sub.join(' · '), pm: m });
+  });
+  // Gastos que pagué yo (tarjeta, débito o efectivo) y le cargué su parte
+  D.movs.filter(m => m.personaId === p.id && m.tipo === 'egreso' && m.cargar !== false).forEach(m => {
+    const parte = m.parte ?? m.monto;
+    out.push({ fecha: m.fecha, valor: parte, mv: m,
+      titulo: `${m.local || 'Gasto'} — pagado con ${cuentaDe(m.cuentaId)?.nombre || '?'}`,
+      sub: (parte < m.monto ? `total ${money(m.monto)} · su parte ${money(parte)}` : 'todo es suyo')
+        + (m.meses > 1 ? ` · a ${m.meses} meses` : '') });
+  });
+  return out.sort((a, b) => b.fecha.localeCompare(a.fecha));
+}
+const saldoCorriente = p => entradasPersona(p).reduce((s, e) => s + e.valor, 0);
+
+// ---------- Suscripciones ----------
+function mesesCobrados(s) {
+  const t = new Date();
+  let fin = idxDe(t.getFullYear(), t.getMonth());
+  if (t.getDate() < Math.min(s.dia, diasEn(t.getFullYear(), t.getMonth()))) fin--;   // este mes aún no se cobra
+  const out = [];
+  for (let i = ymIdx(s.inicio); i <= fin; i++) out.push(idxYm(i));
+  return out;
+}
+function pendientesSus(s, pid) {
+  if (s.modo !== 'cuota') return [];
+  const part = s.participantes.find(x => x.personaId === pid);
+  if (!part) return [];
+  return mesesCobrados(s)
+    .filter(mes => !D.subPagos.some(x => x.subId === s.id && x.personaId === pid && x.mes === mes))
+    .map(mes => ({ mes, monto: part.cuota }));
+}
+function turnoDe(s, mes) {
+  const n = s.orden.length, k = s.mesesTurno || 1, d = ymIdx(mes) - ymIdx(s.inicio);
+  const t = Math.floor(d / k);
+  return { quien: s.orden[((t % n) + n) % n], mesTurno: ((d % k) + k) % k + 1 };
+}
+const nombreDe = id => id === 'yo' ? 'Tú' : (personaDe(id)?.nombre || '?');
+// Crea el cargo mensual de cada suscripción automática en su tarjeta/cuenta (una vez por mes)
+function sincronizarSubs() {
+  let n = 0;
+  D.subs.forEach(s => {
+    if (!s.auto || !cuentaDe(s.cuentaId)) return;
+    s.generados = s.generados || [];
+    mesesCobrados(s).forEach(mes => {
+      if (mes < s.autoDesde || s.generados.includes(mes)) return;
+      if (s.modo === 'turnos' && turnoDe(s, mes).quien !== 'yo') return;   // no es tu turno
+      const [y, m] = mes.split('-').map(Number);
+      D.movs.push({ id: uid(), cuentaId: s.cuentaId, tipo: 'egreso', monto: s.monto, fecha: fechaDia(y, m - 1, s.dia),
+        persona: D.titular, local: s.nombre, meses: 1, nota: 'Suscripción (automático)', subId: s.id, subMes: mes });
+      s.generados.push(mes);   // aunque lo borres, no se vuelve a crear
+      n++;
+    });
+  });
+  if (n) guardar();
+  return n;
+}
+
+function descSus(s) {
+  const cuenta = s.cuentaId && cuentaDe(s.cuentaId)
+    ? ` · se cobra en ${esc(cuentaDe(s.cuentaId).nombre)}${s.auto ? ' (automático)' : ''}` : '';
+  if (s.modo === 'turnos') {
+    const t = turnoDe(s, hoy().slice(0, 7));
+    return `Turnos de ${s.mesesTurno} meses · este mes paga <b>${esc(nombreDe(t.quien))}</b> (${t.mesTurno}/${s.mesesTurno})${cuenta}`;
+  }
+  return s.participantes.map(x => `${esc(nombreDe(x.personaId))} ${money(x.cuota)}`).join(' · ') + cuenta;
+}
+
+function resumenPersona(p) {
+  const corriente = saldoCorriente(p);
+  const subsPend = D.subs.reduce((s, x) => s + pendientesSus(x, p.id).reduce((a, b) => a + b.monto, 0), 0);
+  const fiadosNet = D.fiados.filter(f => f.personaId === p.id && !f.pagado)
+    .reduce((s, f) => s + (f.dir === 'leVendi' ? f.monto : -f.monto), 0);
+  return { corriente, subsPend, fiadosNet, total: corriente + subsPend + fiadosNet };
+}
+
+// Dinero que entra/sale de débito o efectivo por movimientos con personas
+function flujoPersonas(cid) {
+  let s = 0;
+  D.pmovs.forEach(m => {
+    if (m.cuentaId !== cid) return;
+    if (m.tipo === 'mePresto' || m.tipo === 'meAbono') s += m.monto;
+    if (m.tipo === 'lePreste' || m.tipo === 'leAbone') s -= m.monto;
+  });
+  D.fiados.forEach(f => { if (f.pagado && f.pagado.cuentaId === cid) s += f.dir === 'leVendi' ? f.monto : -f.monto; });
+  D.subPagos.forEach(x => { if (x.cuentaId === cid) s += x.monto; });
+  return s;
+}
+
+// ---------- Comprobantes ----------
+function crearVoucher(v) {
+  D.folio = (D.folio || 0) + 1;
+  const vo = { id: uid(), folio: D.folio, nombre: personaDe(v.personaId).nombre,
+    cuenta: v.cuentaId ? (cuentaDe(v.cuentaId)?.nombre || '') : '', ...v };
+  D.vouchers.push(vo);
+  return vo;
+}
+function voucherHTML(v) {
+  const flecha = v.recibido ? `${esc(v.nombre)} → ${esc(D.titular)}` : `${esc(D.titular)} → ${esc(v.nombre)}`;
+  return `<div class="voucher">
+    <div style="text-align:center;font-weight:bold;font-size:16px">🧾 COMPROBANTE DE PAGO</div>
+    <div style="text-align:center">Folio #${String(v.folio).padStart(4, '0')}</div>
+    <div class="sello">PAGADO</div>
+    <hr>
+    <div>Fecha: ${fmt(v.fecha)}</div>
+    <div>Pago: ${flecha}</div>
+    <div>Concepto: ${esc(v.concepto)}</div>
+    ${v.cuenta ? `<div>${v.recibido ? 'Entró a' : 'Salió de'}: ${esc(v.cuenta)}</div>` : ''}
+    <hr>
+    ${(v.detalle || []).length ? '<div><b>Detalle</b></div>' + v.detalle.map(d =>
+      `<div class="row" style="padding:2px 0;border:none"><span>${fmt(d.fecha)} ${esc(d.txt)}</span><span>${d.valor < 0 ? '-' : ''}${money(Math.abs(d.valor))}</span></div>`).join('') + '<hr>' : ''}
+    <div class="row" style="border:none;font-size:18px"><b>TOTAL PAGADO</b><b>${money(v.monto)}</b></div>
+    ${v.saldoDespues !== undefined ? `<div>Saldo anterior: ${textoSaldo(v.saldoAntes, esc(v.nombre))}</div>
+      <div><b>Saldo restante: ${textoSaldo(v.saldoDespues, esc(v.nombre))}</b></div>` : ''}
+  </div>`;
+}
+function voucherTexto(v) {
+  const l = [`🧾 COMPROBANTE DE PAGO #${String(v.folio).padStart(4, '0')}`, `Fecha: ${fmt(v.fecha)}`,
+    `Pago: ${v.recibido ? v.nombre + ' → ' + D.titular : D.titular + ' → ' + v.nombre}`, `Concepto: ${v.concepto}`];
+  (v.detalle || []).forEach(d => l.push(`  ${fmt(d.fecha)} ${d.txt}: ${money(d.valor)}`));
+  l.push(`TOTAL PAGADO: ${money(v.monto)}`);
+  if (v.saldoDespues !== undefined) l.push(`Saldo restante: ${textoSaldo(v.saldoDespues, v.nombre)}`);
+  return l.join('\n');
+}
+function compartirVoucher(id) {
+  const v = D.vouchers.find(x => x.id === id), txt = voucherTexto(v);
+  if (navigator.share) navigator.share({ title: 'Comprobante de pago', text: txt }).catch(() => {});
+  else navigator.clipboard.writeText(txt).then(() => alert('Comprobante copiado, ya lo puedes pegar en WhatsApp'));
+}
+function verVoucher(id) {
+  if (!$('personas').classList.contains('on')) irA('personas');
+  personasVista('voucher', id);
+}
+function borrarVoucher(id) {
+  const v = D.vouchers.find(x => x.id === id);
+  if (!v || !confirm('¿Deshacer este pago y borrar su comprobante?')) return;
+  if (v.ref.k === 'pmov') D.pmovs = D.pmovs.filter(m => m.id !== v.ref.id);
+  if (v.ref.k === 'fiado') { const f = D.fiados.find(x => x.id === v.ref.id); if (f) f.pagado = null; }
+  if (v.ref.k === 'sub') D.subPagos = D.subPagos.filter(x => x.voucherId !== v.id);
+  D.vouchers = D.vouchers.filter(x => x.id !== id);
+  guardar(); render(); personasVista('detalle', v.personaId);
+}
+
+// ---------- Ventana de pago ----------
+function abrirModal(o) {
+  modalCb = o;
+  $('mdTit').textContent = o.titulo; $('mdInfo').textContent = o.info || '';
+  $('mdMonto').value = o.monto.toFixed(2); $('mdMonto').disabled = !o.editable;
+  $('mdFecha').value = hoy();
+  $('mdCuentaLbl').textContent = o.cuentaLbl;
+  $('mdCuenta').innerHTML = opcionesCuenta('Ninguna / no registrar');
+  $('modal').classList.add('open');
+}
+function cerrarModal() { $('modal').classList.remove('open'); modalCb = null; }
+function okModal() {
+  const monto = parseFloat($('mdMonto').value);
+  if (!(monto > 0)) return alert('Cantidad inválida');
+  const v = modalCb.ok(monto, $('mdFecha').value || hoy(), $('mdCuenta').value || undefined);
+  cerrarModal(); guardar(); render();
+  if (v) verVoucher(v.id);
+}
+
+function pagarFiado(id) {
+  const f = D.fiados.find(x => x.id === id), p = personaDe(f.personaId), recibido = f.dir === 'leVendi';
+  abrirModal({
+    titulo: `Pagar fiado: ${f.concepto}`, info: recibido ? `${p.nombre} te paga` : `Tú le pagas a ${p.nombre}`,
+    monto: f.monto, editable: false, cuentaLbl: recibido ? '¿A qué cuenta entró?' : '¿De qué cuenta salió?',
+    ok: (monto, fecha, cuentaId) => {
+      const v = crearVoucher({ personaId: p.id, fecha, concepto: `Fiado: ${f.concepto}`, monto: f.monto, recibido, cuentaId,
+        ref: { k: 'fiado', id: f.id }, detalle: [{ fecha: f.fecha, txt: f.concepto, valor: f.monto }] });
+      f.pagado = { fecha, cuentaId, voucherId: v.id };
+      return v;
+    },
+  });
+}
+
+function pagarSus(subId, pid, todo) {
+  const s = D.subs.find(x => x.id === subId), p = personaDe(pid), pend = pendientesSus(s, pid);
+  const sel = todo ? pend : pend.slice(0, 1), total = sel.reduce((a, b) => a + b.monto, 0);
+  abrirModal({
+    titulo: `${s.nombre} — ${p.nombre}`, info: 'Meses: ' + sel.map(x => nombreMes(x.mes)).join(', '),
+    monto: total, editable: false, cuentaLbl: '¿A qué cuenta entró?',
+    ok: (monto, fecha, cuentaId) => {
+      const v = crearVoucher({ personaId: pid, fecha, monto: total, recibido: true, cuentaId,
+        concepto: `Suscripción ${s.nombre} (${sel.length} ${sel.length > 1 ? 'meses' : 'mes'})`, ref: { k: 'sub', id: s.id },
+        detalle: sel.map(x => ({ fecha: x.mes + '-01', txt: `${s.nombre} ${nombreMes(x.mes)}`, valor: x.monto })) });
+      sel.forEach(x => D.subPagos.push({ id: uid(), subId: s.id, personaId: pid, mes: x.mes, monto: x.monto, fecha, cuentaId, voucherId: v.id }));
+      return v;
+    },
+  });
+}
+
+// ---------- Vistas ----------
+function personasVista(v, id) {
+  pModo = v;
+  if (v === 'detalle') personaSel = id;
+  if (v === 'voucher') voucherSel = id;
+  const panel = { lista: 'pvLista', detalle: 'pvDetalle', sus: 'pvSus', voucher: 'pvVoucher' }[v];
+  ['pvLista', 'pvDetalle', 'pvSus', 'pvVoucher'].forEach(x => $(x).style.display = x === panel ? '' : 'none');
+  animarPanel(panel);
+  if (v === 'detalle') prepararPA();
+  renderPersonas();
+  window.scrollTo(0, 0);
+}
+
+function renderPersonas() {
+  $('listaPersonas').innerHTML = D.personas.map(p => {
+    const r = resumenPersona(p);
+    return `<div class="card pcard" onclick="personasVista('detalle','${p.id}')">${avatar(p)}
+      <div style="flex:1"><b>${esc(p.nombre)}</b><div class="${clsSaldo(r.total)}">${textoSaldo(r.total, esc(p.nombre))}</div></div>
+      <span class="muted" style="font-size:22px">›</span></div>`;
+  }).join('') || '<div class="card muted">Aún no tienes perfiles. Crea uno abajo.</div>';
+  $('listaSubs').innerHTML = D.subs.map(s => `<div class="row" style="cursor:pointer" onclick="abrirSus('${s.id}')">
+      <span><b>${esc(s.nombre)}</b> · ${money(s.monto)}/mes<br><span class="muted">${descSus(s)}</span></span><span class="muted">✎</span></div>`).join('')
+    || '<span class="muted">Sin suscripciones</span>';
+
+  if (pModo === 'detalle') {
+    const p = personaDe(personaSel);
+    if (!p) return personasVista('lista');
+    renderDetallePersona(p);
+  }
+  if (pModo === 'voucher') {
+    const v = D.vouchers.find(x => x.id === voucherSel);
+    if (!v) return personasVista('lista');
+    $('voucherBox').innerHTML = `<button class="mini sec" onclick="personasVista('detalle','${v.personaId}')">← Volver</button>
+      <div style="margin:10px 0">${voucherHTML(v)}</div>
+      <div class="two" style="max-width:420px;margin:0 auto"><button onclick="compartirVoucher('${v.id}')">Compartir</button>
+      <button class="del" onclick="borrarVoucher('${v.id}')">Deshacer pago</button></div>`;
+  }
+}
+
+function renderDetallePersona(p) {
+  const r = resumenPersona(p), n = esc(p.nombre);
+  $('pdTop').innerHTML = `<button class="mini sec" onclick="personasVista('lista')">← Personas</button>
+    <div class="card" style="margin-top:8px">
+      <div class="pcard" style="cursor:default">${avatar(p, 56)}<div style="flex:1">
+        <div style="font-size:20px;font-weight:bold">${n}</div>
+        <div class="${clsSaldo(r.total)}" style="font-size:18px;font-weight:bold">${textoSaldo(r.total, n)}</div></div></div>
+      <div class="row" style="margin-top:8px"><span>💰 Cuenta (préstamos y gastos)</span><b class="${clsSaldo(r.corriente)}">${textoSaldo(r.corriente, n)}</b></div>
+      ${r.subsPend ? `<div class="row"><span>🔁 Suscripciones pendientes</span><b class="pos">${money(r.subsPend)}</b></div>` : ''}
+      ${Math.abs(r.fiadosNet) > 0.005 ? `<div class="row"><span>🧾 Fiados pendientes</span><b class="${clsSaldo(r.fiadosNet)}">${textoSaldo(r.fiadosNet, n)}</b></div>` : ''}
+      <div style="margin-top:6px"><button class="mini sec" onclick="renombrarPersona('${p.id}')">Renombrar</button>
+        <button class="mini del" onclick="borrarPersona('${p.id}')">Eliminar perfil</button></div>
+    </div>`;
+
+  // Suscripciones
+  const subs = D.subs.filter(s => (s.participantes || []).some(x => x.personaId === p.id) || (s.orden || []).includes(p.id));
+  const subsHTML = subs.map(s => {
+    if (s.modo === 'turnos') {
+      const t = turnoDe(s, hoy().slice(0, 7));
+      return `<div class="row"><span><b>${esc(s.nombre)}</b> · turnos de ${s.mesesTurno} meses<br>
+        <span class="muted">Este mes paga ${esc(nombreDe(t.quien))} (${t.mesTurno}/${s.mesesTurno})</span></span></div>`;
+    }
+    const part = s.participantes.find(x => x.personaId === p.id), pend = pendientesSus(s, p.id);
+    const tot = pend.reduce((a, b) => a + b.monto, 0);
+    return `<div class="row"><span><b>${esc(s.nombre)}</b> · ${money(part.cuota)}/mes<br>
+        <span class="muted">${pend.length ? 'Pendiente: ' + pend.map(x => nombreMes(x.mes)).join(', ') : '✅ Al corriente'}</span></span>
+      <span style="text-align:right">${pend.length ? `<b class="pos">${money(tot)}</b><br>
+        <button class="mini" onclick="pagarSus('${s.id}','${p.id}',false)">Pagó 1 mes</button>
+        ${pend.length > 1 ? `<button class="mini" onclick="pagarSus('${s.id}','${p.id}',true)">Pagó todo</button>` : ''}` : ''}</span></div>`;
+  }).join('');
+
+  // Fiados
+  const fiados = D.fiados.filter(f => f.personaId === p.id).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const fiadosHTML = fiados.map(f => `<div class="ev" style="border-color:${f.pagado ? '#aaa' : f.dir === 'leVendi' ? '#2e9d5b' : '#d64541'}">
+      <div><div>${esc(f.concepto)}</div><div class="muted">${fmt(f.fecha)} · ${f.dir === 'leVendi' ? 'tú le vendiste' : 'te vendió'}
+        ${f.pagado ? ` · ✅ pagado ${fmt(f.pagado.fecha)}` : ''}</div></div>
+      <div style="text-align:right;white-space:nowrap"><b>${money(f.monto)}</b><br>
+        ${f.pagado ? `<button class="mini sec" onclick="verVoucher('${f.pagado.voucherId}')">Comprobante</button>`
+          : `<button class="mini" onclick="pagarFiado('${f.id}')">Pagar</button><button class="mini del" onclick="borrarFiado('${f.id}')">✕</button>`}</div></div>`).join('');
+
+  // Movimientos de la cuenta
+  // Gastos donde se agregó a la persona pero sin cargarle
+  const juntosHTML = D.movs.filter(m => m.personaId === p.id && m.tipo === 'egreso' && m.cargar === false)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha)).map(m => `<div class="ev" style="border-color:#aaa">
+      <div><div>${esc(m.local) || 'Gasto'} — pagado con ${esc(cuentaDe(m.cuentaId)?.nombre || '?')}</div>
+        <div class="muted">${fmt(m.fecha)}${m.meses > 1 ? ` · a ${m.meses} meses` : ''}${m.nota ? ' · ' + esc(m.nota) : ''}</div></div>
+      <div style="text-align:right;white-space:nowrap"><b>${money(m.monto)}</b><br>
+        <button class="mini" onclick="cargarMov('${m.id}')">Cargarle</button></div></div>`).join('');
+
+  const movsHTML = entradasPersona(p).map(e => {
+    const vch = e.pm && esAbono(e.pm.tipo) ? D.vouchers.find(v => v.ref.k === 'pmov' && v.ref.id === e.pm.id) : null;
+    const acc = e.pm
+      ? (vch ? `<button class="mini sec" onclick="verVoucher('${vch.id}')">🧾</button>` : '') + `<button class="mini del" onclick="borrarPmov('${e.pm.id}')">✕</button>`
+      : `<button class="mini sec" onclick="editarMov('${e.mv.id}')">✎</button><button class="mini sec" onclick="quitarCargo('${e.mv.id}')">Quitar</button>`;
+    return `<div class="ev" style="border-color:${e.valor >= 0 ? '#2e9d5b' : '#d64541'}">
+      <div><div>${esc(e.titulo)}</div><div class="muted">${fmt(e.fecha)}${e.sub ? ' · ' + esc(e.sub) : ''}</div></div>
+      <div style="text-align:right;white-space:nowrap"><b class="${clsSaldo(e.valor)}">${e.valor >= 0 ? '+' : '-'}${money(Math.abs(e.valor))}</b><br>${acc}</div></div>`;
+  }).join('');
+
+  const vouchers = D.vouchers.filter(v => v.personaId === p.id).sort((a, b) => b.folio - a.folio);
+  $('pdListas').innerHTML = `
+    ${subsHTML ? `<div class="card"><h3>🔁 Suscripciones</h3>${subsHTML}</div>` : ''}
+    ${juntosHTML ? `<div class="card"><h3>🤝 Gastos juntos</h3>
+      <div class="muted">Aparecen aquí como referencia y no afectan su cuenta, a menos que le cargues su parte.</div>${juntosHTML}</div>` : ''}
+    <div class="card"><h3>💰 Movimientos de la cuenta</h3>
+      <div class="muted">+ a tu favor (te debe) · − a su favor (le debes)</div>
+      ${movsHTML || '<p class="muted">Sin movimientos</p>'}</div>
+    ${fiadosHTML ? `<div class="card"><h3>🧾 Fiados</h3><div class="muted">Van aparte: no se mezclan con la cuenta.</div>${fiadosHTML}</div>` : ''}
+    ${vouchers.length ? `<div class="card"><h3>Comprobantes</h3>${vouchers.map(v => `
+      <div class="row" style="cursor:pointer" onclick="verVoucher('${v.id}')"><span>#${String(v.folio).padStart(4, '0')} · ${esc(v.concepto)}<br>
+        <span class="muted">${fmt(v.fecha)} · ${v.recibido ? 'te pagó' : 'le pagaste'}</span></span><b>${money(v.monto)}</b></div>`).join('')}</div>` : ''}`;
+}
+
+// ---------- Registrar desde el perfil ----------
+function prepararPA() {
+  const p = personaDe(personaSel);
+  if (!p) return;
+  const n = esc(p.nombre), prev = $('paTipo').value;
+  $('paTipo').innerHTML = [
+    ['lePreste', `💸 Le presté a ${n}`], ['mePresto', `🤝 ${n} me prestó`],
+    ['yoPague', `💳 Yo pagué algo con ${n} (tarjeta/cuenta)`], ['elPago', `🍽️ ${n} pagó algo de los dos`],
+    ['meAbono', `✅ ${n} me pagó / abonó`], ['leAbone', `↩️ Yo le pagué / aboné a ${n}`],
+    ['fiado', `🧾 Fiado (compra aparte)`],
+  ].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  if (prev) $('paTipo').value = prev;
+  $('paDir').innerHTML = `<option value="meVendio">${n} me vendió algo (yo le debo)</option><option value="leVendi">Yo le vendí algo a ${n} (me debe)</option>`;
+  $('paFecha').value = hoy(); $('paMonto').value = $('paParte').value = $('paNota').value = '';
+  actualizarPA();
+}
+
+function actualizarPA() {
+  const t = $('paTipo').value;
+  $('paDirB').style.display = t === 'fiado' ? '' : 'none';
+  $('paParteB').style.display = t === 'elPago' ? '' : 'none';
+  const lbl = { lePreste: '¿De dónde salió el dinero?', leAbone: '¿De dónde salió el dinero?',
+                mePresto: '¿A dónde entró el dinero?', meAbono: '¿A dónde entró el dinero?' }[t];
+  $('paCuentaB').style.display = lbl ? '' : 'none';
+  if (lbl) {
+    const prev = $('paCuenta').value;
+    $('paCuentaLbl').textContent = lbl;
+    $('paCuenta').innerHTML = opcionesCuenta('Ninguna / no registrar');
+    if (fuentesDinero().some(c => c.id === prev)) $('paCuenta').value = prev;
+  }
+  $('paMontoLbl').textContent = t === 'elPago' || t === 'yoPague' ? 'Total' : 'Cantidad';
+  $('paNotaLbl').textContent = t === 'fiado' ? '¿Qué fue? (concepto)' : t === 'elPago' || t === 'yoPague' ? 'Local / concepto' : 'Nota (opcional)';
+  $('paHint').textContent = {
+    yoPague: 'Te llevo a "Nuevo movimiento" para elegir con qué tarjeta o cuenta pagaste y cuánto le toca.',
+    fiado: 'Los fiados van aparte: no se mezclan con la cuenta y se pagan cada uno por separado.',
+    meAbono: 'Se genera un comprobante de pago.', leAbone: 'Se genera un comprobante de pago.',
+  }[t] || '';
+  $('paBtn').textContent = t === 'yoPague' ? 'Continuar →' : 'Guardar';
+}
+
+function guardarPA() {
+  const p = personaDe(personaSel), t = $('paTipo').value;
+  const monto = parseFloat($('paMonto').value), fecha = $('paFecha').value || hoy(), nota = $('paNota').value.trim();
+  if (t === 'yoPague') {   // se registra como movimiento normal de la cuenta/tarjeta
+    limpiarForm();
+    $('mTipo').value = 'egreso'; actualizarForm();
+    $('mQuien').value = 'p:' + p.id;
+    $('mCargar').checked = true;
+    if (monto > 0) { $('mMonto').value = monto; $('mParte').value = (monto / 2).toFixed(2); }
+    $('mLocal').value = nota; $('mFecha').value = fecha;
+    actualizarForm();
+    retornoPersona = p.id;
+    return irA('nuevo');
+  }
+  if (!(monto > 0)) return alert('Pon una cantidad mayor a 0');
+  let voucher = null;
+  if (t === 'fiado') {
+    D.fiados.push({ id: uid(), personaId: p.id, fecha, concepto: nota || 'Fiado', monto, dir: $('paDir').value, pagado: null });
+  } else if (t === 'elPago') {
+    const mi = parseFloat($('paParte').value);
+    if (!(mi >= 0 && mi <= monto)) return alert('Tu parte debe estar entre 0 y el total');
+    D.pmovs.push({ id: uid(), personaId: p.id, tipo: t, fecha, monto, miParte: mi, nota });
+  } else {
+    const antes = saldoCorriente(p);
+    const pm = { id: uid(), personaId: p.id, tipo: t, fecha, monto, nota, cuentaId: $('paCuenta').value || undefined };
+    D.pmovs.push(pm);
+    if (esAbono(t)) {
+      // El detalle incluye lo que pasó desde el abono anterior (préstamos, cargos en tarjeta, etc.)
+      const ultimo = D.pmovs.filter(m => m.personaId === p.id && esAbono(m.tipo) && m.id !== pm.id && m.fecha <= fecha)
+        .reduce((mx, m) => m.fecha > mx ? m.fecha : mx, '');
+      const detalle = entradasPersona(p).filter(e => !(e.pm && esAbono(e.pm.tipo)) && e.fecha > ultimo && e.fecha <= fecha)
+        .reverse().slice(-15).map(e => ({ fecha: e.fecha, txt: e.titulo, valor: e.valor }));
+      voucher = crearVoucher({ personaId: p.id, fecha, concepto: nota || 'Abono a cuenta', monto, recibido: t === 'meAbono',
+        cuentaId: pm.cuentaId, ref: { k: 'pmov', id: pm.id }, saldoAntes: antes, saldoDespues: saldoCorriente(p), detalle });
+    }
+  }
+  guardar(); prepararPA(); render();
+  if (voucher) verVoucher(voucher.id);
+}
+
+function borrarPmov(id) {
+  const v = D.vouchers.find(x => x.ref.k === 'pmov' && x.ref.id === id);
+  if (!confirm(v ? '¿Borrar este pago y su comprobante?' : '¿Borrar este movimiento?')) return;
+  D.pmovs = D.pmovs.filter(m => m.id !== id);
+  if (v) D.vouchers = D.vouchers.filter(x => x.id !== v.id);
+  guardar(); render();
+}
+
+// Pasar un gasto "juntos" a su cuenta, o quitarlo de su cuenta
+function cargarMov(id) {
+  const m = D.movs.find(x => x.id === id), p = personaDe(m.personaId);
+  const r = prompt(`¿Cuánto le toca a ${p.nombre}? (total ${money(m.monto)})`, (m.monto / 2).toFixed(2));
+  if (r === null) return;
+  const parte = parseFloat(r);
+  if (!(parte > 0 && parte <= m.monto)) return alert('La cantidad debe ser mayor a 0 y no más que el total');
+  m.cargar = true; m.parte = parte;
+  guardar(); render();
+}
+function quitarCargo(id) {
+  const m = D.movs.find(x => x.id === id);
+  if (!confirm('¿Quitar este gasto de su cuenta? Seguirá apareciendo en su perfil como gasto juntos.')) return;
+  m.cargar = false; delete m.parte;
+  guardar(); render();
+}
+
+function borrarFiado(id) {
+  if (!confirm('¿Borrar este fiado?')) return;
+  D.fiados = D.fiados.filter(f => f.id !== id);
+  guardar(); render();
+}
+
+// ---------- Perfiles ----------
+function crearPersona() {
+  const nombre = $('pNombre').value.trim();
+  if (!nombre) return alert('Escribe un nombre');
+  if (D.personas.some(p => p.nombre.toLowerCase() === nombre.toLowerCase())) return alert('Ya existe un perfil con ese nombre');
+  const p = { id: uid(), nombre, color: COLORES[D.personas.length % COLORES.length] };
+  D.personas.push(p);
+  $('pNombre').value = '';
+  guardar(); render(); personasVista('detalle', p.id);
+}
+
+function renombrarPersona(id) {
+  const p = personaDe(id), nuevo = (prompt('Nuevo nombre', p.nombre) || '').trim();
+  if (!nuevo) return;
+  p.nombre = nuevo;
+  D.movs.forEach(m => { if (m.personaId === id) m.persona = nuevo; });
+  guardar(); render();
+}
+
+function borrarPersona(id) {
+  const p = personaDe(id);
+  if (!confirm(`¿Eliminar el perfil de ${p.nombre}? Se borran sus préstamos, fiados y comprobantes. Los gastos de tus tarjetas se quedan.`)) return;
+  D.personas = D.personas.filter(x => x.id !== id);
+  D.pmovs = D.pmovs.filter(x => x.personaId !== id);
+  D.fiados = D.fiados.filter(x => x.personaId !== id);
+  D.subPagos = D.subPagos.filter(x => x.personaId !== id);
+  D.vouchers = D.vouchers.filter(x => x.personaId !== id);
+  D.subs.forEach(s => {
+    s.participantes = (s.participantes || []).filter(x => x.personaId !== id);
+    s.orden = (s.orden || []).filter(x => x !== id);
+  });
+  D.subs = D.subs.filter(s => s.participantes.length || s.orden.length > 1);
+  D.movs.forEach(m => { if (m.personaId === id) { delete m.personaId; delete m.parte; } });
+  guardar(); personasVista('lista'); render();
+}
+
+// ---------- Formulario de suscripción ----------
+function abrirSus(id) {
+  editSusId = id || null;
+  const s = D.subs.find(x => x.id === id);
+  $('susTit').textContent = s ? 'Editar suscripción' : 'Nueva suscripción';
+  $('sNombre').value = s?.nombre || ''; $('sMonto').value = s?.monto || ''; $('sDia').value = s?.dia || '';
+  $('sInicio').value = s?.inicio || hoy().slice(0, 7);
+  $('sCuenta').innerHTML = '<option value="">—</option>' + D.cuentas.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+  $('sCuenta').value = s?.cuentaId || '';
+  $('sAuto').checked = s ? !!s.auto : true;
+  $('sModo').value = s?.modo || 'cuota';
+  $('sMesesTurno').value = s?.mesesTurno || 3;
+  $('sPart').innerHTML = D.personas.map(p => {
+    const part = (s?.participantes || []).find(x => x.personaId === p.id), on = part || (s?.orden || []).includes(p.id);
+    return `<div class="row"><label style="display:flex;align-items:center;gap:8px;margin:0;color:#222;font-size:16px">
+        <input type="checkbox" id="sp_${p.id}" ${on ? 'checked' : ''} style="width:auto"> ${esc(p.nombre)}</label>
+      <input class="scuota" id="sc_${p.id}" type="number" inputmode="decimal" step="0.01" placeholder="$ al mes" value="${part ? part.cuota : ''}" style="width:120px"></div>`;
+  }).join('') || '<p class="muted">Primero crea perfiles de personas.</p>';
+  $('sEmpieza').innerHTML = '<option value="yo">Tú</option>' + D.personas.map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('');
+  $('sEmpieza').value = s?.orden?.[0] || 'yo';
+  $('btnBorrarSus').style.display = s ? '' : 'none';
+  actualizarSus();
+  personasVista('sus');
+}
+
+function actualizarSus() {
+  const cuota = $('sModo').value === 'cuota';
+  $('sCuotaB').style.display = cuota ? '' : 'none';
+  $('sTurnoB').style.display = cuota ? 'none' : '';
+  document.querySelectorAll('.scuota').forEach(i => i.style.display = cuota ? '' : 'none');
+  $('sModoTip').textContent = cuota
+    ? 'Cada mes se le carga su parte. Puedes marcarla como pagada o dejar que se acumule.'
+    : 'Cada quien paga el total completo durante su turno; no se cargan cuotas.';
+}
+
+function dividirSus() {
+  const monto = parseFloat($('sMonto').value) || 0;
+  const marcados = D.personas.filter(p => $('sp_' + p.id)?.checked);
+  if (!monto || !marcados.length) return alert('Pon el costo y marca a las personas');
+  marcados.forEach(p => $('sc_' + p.id).value = (monto / (marcados.length + 1)).toFixed(2));
+}
+
+function guardarSus() {
+  const nombre = $('sNombre').value.trim(), monto = parseFloat($('sMonto').value), dia = parseInt($('sDia').value);
+  const inicio = $('sInicio').value, modo = $('sModo').value;
+  const marcados = D.personas.filter(p => $('sp_' + p.id)?.checked).map(p => p.id);
+  if (!nombre || !(monto > 0) || !(dia >= 1 && dia <= 31) || !inicio) return alert('Llena nombre, costo, día de cobro y mes de inicio');
+  if (!marcados.length) return alert('Marca al menos una persona');
+  const datos = { nombre, monto, dia, inicio, modo, cuentaId: $('sCuenta').value || undefined, participantes: [], orden: [] };
+  if (modo === 'cuota') {
+    datos.participantes = marcados.map(id => ({ personaId: id, cuota: parseFloat($('sc_' + id).value) || 0 }));
+    if (datos.participantes.some(x => x.cuota <= 0)) return alert('Pon cuánto le toca a cada persona');
+  } else {
+    const lista = ['yo', ...marcados], ini = Math.max(0, lista.indexOf($('sEmpieza').value));
+    datos.orden = [...lista.slice(ini), ...lista.slice(0, ini)];
+    datos.mesesTurno = Math.max(1, parseInt($('sMesesTurno').value) || 1);
+  }
+  const s = D.subs.find(x => x.id === editSusId);
+  // Cargo automático: solo desde el mes en que se activa (para no duplicar cargos que ya registraste)
+  datos.auto = $('sAuto').checked;
+  if (datos.auto && !datos.cuentaId) return alert('Elige la tarjeta o cuenta donde se cobra');
+  datos.autoDesde = !datos.auto ? undefined
+    : (s?.auto && s.autoDesde) ? s.autoDesde : [inicio, hoy().slice(0, 7)].sort()[1];
+  if (s) Object.assign(s, datos);
+  else D.subs.push({ id: uid(), ...datos });
+  sincronizarSubs();
+  guardar(); render(); personasVista('lista');
+}
+
+function borrarSus() {
+  if (!confirm('¿Eliminar esta suscripción? Los comprobantes ya generados se quedan.')) return;
+  D.subs = D.subs.filter(x => x.id !== editSusId);   // los pagos ya recibidos se quedan en tus cuentas
+  guardar(); render(); personasVista('lista');
+}
+
+// ================= Ventas 3D =================
+let vModo = 'lista', vTab = 'pedidos', editPedidoId = null, editInvId = null;
+const fotoTemp = { ped: undefined, inv: undefined };   // undefined = sin cambios, null = quitar, Blob = nueva
+
+// ---------- Fotos (IndexedDB: aguanta muchas más fotos que localStorage) ----------
+const FotoDB = (() => {
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('finanzas-fotos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('fotos');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = (modo, fn) => db().then(d => new Promise((res, rej) => {
+    const t = d.transaction('fotos', modo), req = fn(t.objectStore('fotos'));
+    t.oncomplete = () => res(req.result); t.onerror = () => rej(t.error);
+  }));
+  return {
+    put: (id, blob) => tx('readwrite', s => s.put(blob, id)),
+    get: id => tx('readonly', s => s.get(id)),
+    del: id => tx('readwrite', s => s.delete(id)),
+  };
+})();
+const fotoUrls = new Map();
+function urlFoto(id) {
+  if (fotoUrls.has(id)) return Promise.resolve(fotoUrls.get(id));
+  return FotoDB.get(id).then(b => { if (!b) return null; const u = URL.createObjectURL(b); fotoUrls.set(id, u); return u; });
+}
+function cargarFotos(cont) {
+  cont.querySelectorAll('img[data-foto]').forEach(img => urlFoto(img.dataset.foto).then(u => { if (u) img.src = u; }));
+}
+function verFoto(id) {
+  urlFoto(id).then(u => { if (!u) return; $('visorImg').src = u; $('visor').classList.add('open'); });
+}
+function comprimirImagen(file, max = 1280) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(img.src);
+      cv.toBlob(b => b ? res(b) : rej(), 'image/jpeg', 0.82);
+    };
+    img.onerror = rej;
+    img.src = URL.createObjectURL(file);
+  });
+}
+function mostrarFotoForm(pre, url) {
+  const box = $(pre + 'FotoBox');
+  box.style.backgroundImage = url ? `url('${url}')` : '';
+  box.querySelector('span').style.display = url ? 'none' : '';
+  $(pre + 'QuitarFoto').style.display = url ? '' : 'none';
+}
+function elegirFoto(input, pre) {
+  const f = input.files[0];
+  input.value = '';
+  if (!f) return;
+  comprimirImagen(f).then(b => { fotoTemp[pre] = b; mostrarFotoForm(pre, URL.createObjectURL(b)); })
+    .catch(() => alert('No se pudo leer la imagen'));
+}
+function quitarFoto(pre) { fotoTemp[pre] = null; mostrarFotoForm(pre, null); }
+// Guarda/borra la foto del formulario y regresa el id que debe quedar en el registro
+async function aplicarFoto(pre, fotoIdActual) {
+  const t = fotoTemp[pre];
+  if (t === undefined) return fotoIdActual;
+  if (fotoIdActual) { await FotoDB.del(fotoIdActual).catch(() => {}); fotoUrls.delete(fotoIdActual); }
+  if (t === null) return undefined;
+  const id = uid();
+  await FotoDB.put(id, t);
+  return id;
+}
+
+// ---------- Cálculos ----------
+const ganancia = p => p.total - p.costo - p.filamento;
+function resumenVentas(per) {
+  const mes = hoy().slice(0, 7), en = x => per === 'todo' || x.fecha.startsWith(mes);
+  const ps = D.ventas.filter(en), sum = f => ps.reduce((a, p) => a + f(p), 0);
+  return {
+    n: ps.length, nPend: ps.filter(p => !p.pagado).length,
+    vendido: sum(p => p.total), cobrado: sum(p => p.pagado ? p.total : 0), porCobrar: sum(p => p.pagado ? 0 : p.total),
+    costos: sum(p => p.costo + p.filamento), filamento: sum(p => p.filamento), ganancia: sum(ganancia),
+    inversion: D.inversiones.filter(en).reduce((a, i) => a + i.monto, 0),
+  };
+}
+
+// Movimiento de ingreso ligado al pago de un pedido
+function sincPagoPedido(p, pagado, cuentaId, fecha) {
+  if (p.pagado?.movId) D.movs = D.movs.filter(m => m.id !== p.pagado.movId);
+  if (!pagado) { p.pagado = null; return; }
+  let movId;
+  if (cuentaId) {
+    movId = uid();
+    D.movs.push({ id: movId, cuentaId, tipo: 'ingreso', monto: p.total, fecha, persona: D.titular,
+      local: `Venta 3D: ${p.descripcion}`, meses: 1, nota: p.cliente ? `Cliente: ${p.cliente}` : '', ventaId: p.id });
+  }
+  p.pagado = { fecha, cuentaId, movId };
+}
+// Movimiento de gasto ligado a una inversión
+function sincMovInversion(inv) {
+  if (inv.movId) D.movs = D.movs.filter(m => m.id !== inv.movId);
+  inv.movId = undefined;
+  if (!inv.cuentaId || !cuentaDe(inv.cuentaId)) return;
+  inv.movId = uid();
+  D.movs.push({ id: inv.movId, cuentaId: inv.cuentaId, tipo: 'egreso', monto: inv.monto, fecha: inv.fecha, persona: D.titular,
+    local: `Inversión 3D: ${inv.concepto}`, meses: 1, nota: inv.categoria, invId: inv.id });
+}
+
+// ---------- Vistas ----------
+function ventasVista(v) {
+  vModo = v;
+  const panel = { lista: 'vvLista', pedido: 'vvPedido', inversion: 'vvInversion' }[v];
+  ['vvLista', 'vvPedido', 'vvInversion'].forEach(x => $(x).style.display = x === panel ? '' : 'none');
+  animarPanel(panel);
+  $('fab').style.display = v === 'lista' ? '' : 'none';
+  renderVentas();
+  window.scrollTo(0, 0);
+}
+function ventasTab(t) {
+  vTab = t;
+  $('vTabPedidos').classList.toggle('on', t === 'pedidos');
+  $('vTabInversiones').classList.toggle('on', t === 'inversiones');
+  $('vPedidos').style.display = t === 'pedidos' ? '' : 'none';
+  $('vInversiones').style.display = t === 'inversiones' ? '' : 'none';
+}
+
+function renderVentas() {
+  const r = resumenVentas($('vPeriodo').value), todo = resumenVentas('todo');
+  const margen = r.vendido ? Math.round(r.ganancia / r.vendido * 100) : 0;
+  const recup = todo.inversion ? Math.min(100, todo.ganancia / todo.inversion * 100) : 0;
+  $('vResumen').innerHTML = `<div class="stats">
+      <div class="stat"><span>Vendido (${r.n} ${r.n === 1 ? 'pedido' : 'pedidos'})</span><b>${money(r.vendido)}</b></div>
+      <div class="stat"><span>Ganancia (${margen}% margen)</span><b class="pos">${money(r.ganancia)}</b></div>
+      <div class="stat"><span>Cobrado</span><b class="pos">${money(r.cobrado)}</b></div>
+      <div class="stat"><span>Por cobrar (${r.nPend})</span><b class="${r.porCobrar ? 'neg' : ''}">${money(r.porCobrar)}</b></div>
+      <div class="stat"><span>Costos (filamento ${money(r.filamento)})</span><b>${money(r.costos)}</b></div>
+      <div class="stat"><span>Inversión</span><b>${money(r.inversion)}</b></div>
+    </div>
+    ${todo.inversion ? `<div style="margin-top:10px">
+      <div class="row" style="border:none;padding:0"><span>Recuperado de tu inversión</span><b>${Math.round(recup)}%</b></div>
+      <div class="bar"><div style="width:${recup}%;background:#00838f"></div></div>
+      <div class="muted">${money(todo.ganancia)} de ganancia contra ${money(todo.inversion)} invertidos (total histórico)</div></div>` : ''}`;
+
+  // Pedidos
+  const filtro = $('vFiltro').value;
+  const peds = D.ventas.filter(p => !filtro || (filtro === 'pag' ? p.pagado : !p.pagado))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  $('listaPedidos').innerHTML = peds.map(p => `<div class="card pedido">
+      ${p.fotoId ? `<img class="thumb" data-foto="${p.fotoId}" onclick="verFoto('${p.fotoId}')">` : '<div class="thumb">🧩</div>'}
+      <div style="flex:1;min-width:0">
+        <b>${esc(p.descripcion)}</b>
+        <span class="badge" style="background:${p.pagado ? '#2e9d5b' : '#e67e22'}">${p.pagado ? 'Pagado' : 'Por cobrar'}</span>
+        <div class="muted">${p.cliente ? esc(p.cliente) + ' · ' : ''}${fmt(p.fecha)}</div>
+        <div class="muted">Pieza ${money(p.costo)} · Filamento ${money(p.filamento)} · <span class="pos">Ganancia ${money(ganancia(p))}</span></div>
+      </div>
+      <div style="text-align:right;white-space:nowrap"><b>${money(p.total)}</b><br>
+        ${p.pagado ? '' : `<button class="mini" onclick="cobrarPedido('${p.id}')">Cobrar</button>`}
+        <button class="mini sec" onclick="abrirPedido('${p.id}')">✎</button></div>
+    </div>`).join('') || '<div class="card muted">Sin pedidos</div>';
+  cargarFotos($('listaPedidos'));
+
+  // Inversiones
+  const invs = [...D.inversiones].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  $('listaInversiones').innerHTML = invs.map(i => `<div class="card pedido">
+      ${i.fotoId ? `<img class="thumb" data-foto="${i.fotoId}" onclick="verFoto('${i.fotoId}')">` : '<div class="thumb">🛠️</div>'}
+      <div style="flex:1;min-width:0"><b>${esc(i.concepto)}</b>
+        <div class="muted">${esc(i.categoria)} · ${fmt(i.fecha)}</div>
+        <div class="muted">${i.cuentaId && cuentaDe(i.cuentaId) ? 'Pagado con ' + esc(cuentaDe(i.cuentaId).nombre) : 'Sin cuenta registrada'}${i.nota ? ' · ' + esc(i.nota) : ''}</div></div>
+      <div style="text-align:right;white-space:nowrap"><b>${money(i.monto)}</b><br>
+        <button class="mini sec" onclick="abrirInversion('${i.id}')">✎</button></div>
+    </div>`).join('') || '<div class="card muted">Sin inversiones registradas</div>';
+  cargarFotos($('listaInversiones'));
+}
+
+// ---------- Pedidos ----------
+function calcPedido(origen) {
+  const n = id => parseFloat($(id).value) || 0;
+  const costos = n('pedCosto') + n('pedFil');
+  if (origen === 'total') $('pedGan').value = $('pedTotal').value === '' ? '' : (n('pedTotal') - costos).toFixed(2);
+  else if ($('pedGan').value !== '' || origen === 'gan') $('pedTotal').value = (costos + n('pedGan')).toFixed(2);
+  const total = n('pedTotal'), gan = total - costos;
+  $('pedCalc').innerHTML = total ? `Costos: ${money(costos)} · Ganancia: <b class="${gan >= 0 ? 'pos' : 'neg'}">${money(gan)}</b>`
+    + ` · Margen: ${Math.round(gan / total * 100)}%` : '';
+}
+function actualizarPedidoPago() {
+  $('pedCuentaB').style.display = $('pedPagado').checked ? '' : 'none';
+}
+function abrirPedido(id) {
+  const p = D.ventas.find(x => x.id === id);
+  editPedidoId = p ? id : null;
+  fotoTemp.ped = undefined;
+  $('pedTit').textContent = p ? 'Editar pedido' : 'Nuevo pedido';
+  $('pedDesc').value = p?.descripcion || ''; $('pedCliente').value = p?.cliente || '';
+  $('pedFecha').value = p?.fecha || hoy();
+  $('pedCosto').value = p ? p.costo : ''; $('pedFil').value = p ? p.filamento : '';
+  $('pedTotal').value = p ? p.total : ''; $('pedGan').value = p ? ganancia(p).toFixed(2) : '';
+  $('pedNota').value = p?.nota || '';
+  $('pedPagado').checked = !!p?.pagado;
+  $('pedCuenta').innerHTML = opcionesCuenta('Ninguna / no registrar');
+  $('pedCuenta').value = p?.pagado?.cuentaId && cuentaDe(p.pagado.cuentaId) ? p.pagado.cuentaId : '';
+  $('lClientes').innerHTML = [...new Set([...D.personas.map(x => x.nombre), ...D.ventas.map(x => x.cliente)].filter(Boolean))]
+    .map(x => `<option value="${esc(x)}">`).join('');
+  $('btnBorrarPed').style.display = p ? '' : 'none';
+  mostrarFotoForm('ped', null);
+  if (p?.fotoId) urlFoto(p.fotoId).then(u => { if (editPedidoId === id && fotoTemp.ped === undefined) mostrarFotoForm('ped', u); });
+  actualizarPedidoPago(); calcPedido('total');
+  ventasVista('pedido');
+}
+async function guardarPedido() {
+  const descripcion = $('pedDesc').value.trim(), total = parseFloat($('pedTotal').value);
+  if (!descripcion) return alert('Escribe qué pieza es');
+  if (!(total > 0)) return alert('Pon el total (precio de venta)');
+  const p = D.ventas.find(x => x.id === editPedidoId) || { id: uid() };
+  Object.assign(p, {
+    descripcion, total, fecha: $('pedFecha').value || hoy(), cliente: $('pedCliente').value.trim(),
+    costo: parseFloat($('pedCosto').value) || 0, filamento: parseFloat($('pedFil').value) || 0, nota: $('pedNota').value.trim(),
+  });
+  p.fotoId = await aplicarFoto('ped', p.fotoId).catch(() => { alert('No se pudo guardar la foto'); return p.fotoId; });
+  const pagado = $('pedPagado').checked;
+  sincPagoPedido(p, pagado, $('pedCuenta').value || undefined, p.pagado?.fecha || hoy());
+  if (!editPedidoId) D.ventas.push(p);
+  guardar(); render(); ventasVista('lista');
+}
+function cobrarPedido(id) {
+  const p = D.ventas.find(x => x.id === id);
+  abrirModal({ titulo: `Cobrar: ${p.descripcion}`, info: p.cliente ? `Cliente: ${p.cliente}` : '', monto: p.total, editable: false,
+    cuentaLbl: '¿A qué cuenta entró el dinero?', ok: (monto, fecha, cuentaId) => { sincPagoPedido(p, true, cuentaId, fecha); return null; } });
+}
+function borrarPedido() {
+  const p = D.ventas.find(x => x.id === editPedidoId);
+  if (!p || !confirm('¿Eliminar este pedido?' + (p.pagado?.movId ? ' También se quita su ingreso de la cuenta.' : ''))) return;
+  sincPagoPedido(p, false);
+  if (p.fotoId) FotoDB.del(p.fotoId).catch(() => {});
+  D.ventas = D.ventas.filter(x => x.id !== p.id);
+  guardar(); render(); ventasVista('lista');
+}
+
+// ---------- Inversiones ----------
+function abrirInversion(id) {
+  const i = D.inversiones.find(x => x.id === id);
+  editInvId = i ? id : null;
+  fotoTemp.inv = undefined;
+  $('invTit').textContent = i ? 'Editar inversión' : 'Nueva inversión';
+  $('invConcepto').value = i?.concepto || ''; $('invCat').value = i?.categoria || 'Impresora / equipo';
+  $('invMonto').value = i?.monto || ''; $('invFecha').value = i?.fecha || hoy(); $('invNota').value = i?.nota || '';
+  $('invCuenta').innerHTML = '<option value="">Ninguna / no registrar</option>'
+    + D.cuentas.map(c => `<option value="${c.id}">${esc(c.nombre)} (${TIPO_CUENTA[c.tipo]})</option>`).join('');
+  $('invCuenta').value = i?.cuentaId && cuentaDe(i.cuentaId) ? i.cuentaId : '';
+  $('btnBorrarInv').style.display = i ? '' : 'none';
+  mostrarFotoForm('inv', null);
+  if (i?.fotoId) urlFoto(i.fotoId).then(u => { if (editInvId === id && fotoTemp.inv === undefined) mostrarFotoForm('inv', u); });
+  ventasTab('inversiones');
+  ventasVista('inversion');
+}
+async function guardarInversion() {
+  const concepto = $('invConcepto').value.trim(), monto = parseFloat($('invMonto').value);
+  if (!concepto || !(monto > 0)) return alert('Pon qué compraste y cuánto costó');
+  const i = D.inversiones.find(x => x.id === editInvId) || { id: uid() };
+  Object.assign(i, { concepto, monto, categoria: $('invCat').value, fecha: $('invFecha').value || hoy(),
+    cuentaId: $('invCuenta').value || undefined, nota: $('invNota').value.trim() });
+  i.fotoId = await aplicarFoto('inv', i.fotoId).catch(() => { alert('No se pudo guardar la foto'); return i.fotoId; });
+  sincMovInversion(i);
+  if (!editInvId) D.inversiones.push(i);
+  guardar(); render(); ventasVista('lista');
+}
+function borrarInversion() {
+  const i = D.inversiones.find(x => x.id === editInvId);
+  if (!i || !confirm('¿Eliminar esta inversión?' + (i.movId ? ' También se quita el gasto de la cuenta.' : ''))) return;
+  i.cuentaId = undefined; sincMovInversion(i);
+  if (i.fotoId) FotoDB.del(i.fotoId).catch(() => {});
+  D.inversiones = D.inversiones.filter(x => x.id !== i.id);
+  guardar(); render(); ventasVista('lista');
+}
+
+// ================= Ajustes =================
+function guardarTitular() {
+  const nuevo = $('aTitular').value.trim();
+  if (!nuevo) return;
+  D.movs.forEach(m => { if (esTitular(m.persona)) m.persona = nuevo; });
+  D.titular = nuevo;
+  guardar(); limpiarForm(); render(); alert('Guardado');
+}
+
+async function exportar() {
+  // Incluye las fotos de ventas e inversiones dentro del respaldo
+  const fotos = {};
+  for (const id of [...D.ventas, ...D.inversiones].map(x => x.fotoId).filter(Boolean)) {
+    const b = await FotoDB.get(id).catch(() => null);
+    if (b) fotos[id] = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...D, fotos }, null, 2)], { type: 'application/json' }));
+  a.download = `finanzas-${hoy()}.json`; a.click();
+}
+
+function importar(input) {
+  const f = input.files[0]; if (!f) return;
+  f.text().then(t => {
+    try {
+      const nd = JSON.parse(t);
+      if (!Array.isArray(nd.cuentas) || !Array.isArray(nd.movs)) throw 0;
+      if (!confirm('Esto reemplaza tus datos actuales. ¿Continuar?')) return;
+      const fotos = nd.fotos || {};
+      delete nd.fotos;
+      D = nd; migrar(); guardar(); limpiarForm();
+      Promise.all(Object.entries(fotos).map(([id, url]) => fetch(url).then(r => r.blob()).then(b => FotoDB.put(id, b))))
+        .catch(() => {}).then(() => { fotoUrls.clear(); render(); alert('Respaldo importado'); });
+    } catch { alert('Archivo no válido'); }
+    input.value = '';
+  });
+}
+
+// ================= Render general =================
+function render() {
+  const opts = D.cuentas.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+  const fc = $('fCuenta').value, mc = $('mCuenta').value;
+  $('fCuenta').innerHTML = '<option value="">Todas las cuentas</option>' + opts;
+  $('fCuenta').value = cuentaDe(fc) ? fc : '';
+  $('mCuenta').innerHTML = opts;
+  if (cuentaDe(mc)) $('mCuenta').value = mc;
+  const uniq = arr => [...new Set(arr.filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('');
+  $('lPersonas').innerHTML = uniq([D.titular, ...D.movs.map(m => m.persona)]);
+  $('lLocales').innerHTML = uniq(D.movs.map(m => m.local));
+  $('aTitular').value = D.titular;
+  actualizarForm();
+  renderHome();
+  renderCal();
+  renderCuentas();
+  renderPersonas();
+  renderVentas();
+}
+
+sincronizarSubs();
+render();
+limpiarForm();
+guardar();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
